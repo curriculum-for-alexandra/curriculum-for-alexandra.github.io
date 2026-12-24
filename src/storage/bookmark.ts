@@ -1,0 +1,66 @@
+import { limits } from "../engine/exercises/sequence";
+import { isVariable, isOption } from "../content/chapters/variables";
+import { exercises, ids } from "../content/book";
+import { initial, type Bookmark } from "../engine/bookReducer";
+export const key = "yes-book:book1:v1";
+export type Mode = "saved" | "memory" | "corrupt" | "unknown";
+function valid(b: Bookmark) {
+  return (
+    b?.version === 1 &&
+    (b.answers === undefined ||
+      (!!b.answers &&
+        typeof b.answers === "object" &&
+        !Array.isArray(b.answers) &&
+        Object.entries(b.answers).every(
+          ([id, choice]) => isVariable(id) && isOption(id, choice),
+        ))) &&
+    typeof b.page === "string" &&
+    (b.resume === undefined || typeof b.resume === "string") &&
+    [b.done, b.skipped, b.glossary].every(
+      (arr) => Array.isArray(arr) && arr.every((id) => exercises.includes(id)),
+    ) &&
+    Array.isArray(b.secrets) &&
+    b.secrets.every((id) => ["F01", "F02", "F03"].includes(id)) &&
+    (b.ticketLine === undefined || typeof b.ticketLine === "string") &&
+    typeof b.selectedCancelled === "boolean" &&
+    (b.lastRunCancelled === null || typeof b.lastRunCancelled === "boolean") &&
+    !!b.steps &&
+    typeof b.steps === "object" &&
+    !Array.isArray(b.steps) &&
+    Object.entries(b.steps).every(
+      ([k, v]) =>
+        Object.hasOwn(limits, k) &&
+        limits[k as keyof typeof limits].includes(v),
+    )
+  );
+}
+export function load(): { state: Bookmark; mode: Mode } {
+  let raw;
+  try {
+    raw = localStorage.getItem(key);
+  } catch {
+    return { state: initial, mode: "memory" };
+  }
+  if (raw === null) return { state: initial, mode: "saved" };
+  try {
+    const b: Bookmark = JSON.parse(raw);
+    if (valid(b)) {
+      if (b.resume && !ids.includes(b.resume)) delete b.resume;
+      if (!ids.includes(b.page))
+        return { state: { ...b, page: "cover" }, mode: "unknown" };
+      return { state: b, mode: "saved" };
+    }
+  } catch {
+    /* Preserve the original until an explicit reset. */
+  }
+  return { state: initial, mode: "corrupt" };
+}
+export function save(state: Bookmark) {
+  try {
+    if (state === initial) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}

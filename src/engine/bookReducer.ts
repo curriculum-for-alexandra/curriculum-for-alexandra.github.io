@@ -1,0 +1,82 @@
+import { isVariable, type VariableId } from "../content/chapters/variables";
+import { pages, type Exercise, type Page } from "../content/book";
+import type { Outcome, Steps } from "./exercises/sequence";
+export type Bookmark = {
+  version: 1;
+  page: Page;
+  resume?: Page;
+  done: Exercise[];
+  skipped: Exercise[];
+  glossary: Exercise[];
+  secrets: ("F01" | "F02" | "F03")[];
+  ticketLine?: string;
+  answers?: Partial<Record<VariableId, string>>;
+  selectedCancelled: boolean;
+  lastRunCancelled: boolean | null;
+  steps: Steps;
+};
+export const initial: Bookmark = {
+  version: 1,
+  page: "cover",
+  done: [],
+  skipped: [],
+  glossary: [],
+  secrets: [],
+  selectedCancelled: true,
+  lastRunCancelled: null,
+  steps: {},
+};
+type Action =
+  | { type: "discover"; id: Bookmark["secrets"][number] }
+  | { type: "go"; page: Page }
+  | { type: "skip"; id: Exercise }
+  | { type: "run"; id: Exercise; result: Outcome }
+  | { type: "selectFlight"; cancelled: boolean }
+  | { type: "example"; steps: Steps }
+  | { type: "reset" };
+const add = <T>(list: T[], id: T) => Array.from(new Set([...list, id]));
+export function bookReducer(state: Bookmark, a: Action): Bookmark {
+  switch (a.type) {
+    case "discover":
+      return { ...state, secrets: add(state.secrets, a.id) };
+    case "example":
+      return { ...state, steps: { ...state.steps, ...a.steps } };
+    case "selectFlight":
+      return { ...state, selectedCancelled: a.cancelled };
+    case "reset":
+      return initial;
+    case "go":
+      return {
+        ...state,
+        page: a.page,
+        resume: a.page === "cover" ? state.resume : a.page,
+      };
+    case "skip":
+      return bookReducer(
+        {
+          ...state,
+          skipped: state.done.includes(a.id)
+            ? state.skipped
+            : add(state.skipped, a.id),
+        },
+        { type: "go", page: pages[a.id].next },
+      );
+    case "run":
+      return {
+        ...state,
+        steps: { ...state.steps, ...a.result.steps },
+        lastRunCancelled:
+          a.id === "I03" ? state.selectedCancelled : state.lastRunCancelled,
+        answers:
+          isVariable(a.id) && a.result.choice
+            ? { ...state.answers, [a.id]: a.result.choice }
+            : state.answers,
+        glossary: add(state.glossary, a.id),
+        done: a.result.ok ? add(state.done, a.id) : state.done,
+        skipped: a.result.ok
+          ? state.skipped.filter((id) => id !== a.id)
+          : state.skipped,
+        ticketLine: a.result.ticketLine ?? state.ticketLine,
+      };
+  }
+}

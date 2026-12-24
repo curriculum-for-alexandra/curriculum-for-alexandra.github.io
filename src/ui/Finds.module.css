@@ -1,0 +1,127 @@
+.departures {
+  background: #102831;
+  color: #ffdfa2;
+  border: 4px double #bd9053;
+  border-radius: 6px;
+  font: 17px/1.32 Georgia;
+  overflow: hidden;
+}
+.departures button {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.departures button:focus-visible {
+  outline-color: #ffe7a3;
+  outline-offset: -4px;
+}
+.departures div:not(:empty) {
+  padding: 0 10px 6px;
+}
+.strip svg {
+  max-width: 58px;
+  position: relative;
+  left: calc(100% - 60px);
+}
+.wing {
+  transform-origin: 44px 26px;
+  transform: rotate(-43deg);
+}
+.spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max(8%, 44px);
+  height: max(10%, 44px);
+  border-radius: 50%;
+  padding: 0;
+}
+.spot:after {
+  content: "✦";
+  color: #ffea98;
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  text-shadow:
+    0 1px 3px #351a00,
+    0 0 6px #713700;
+}
+.spot[data-found="true"]:after {
+  content: "✧";
+}
+.spot:hover,
+.spot:focus-visible {
+  outline: 2px solid #ffdf88;
+  box-shadow:
+    0 0 12px 5px #f9b63996,
+    inset 0 0 6px #fb9;
+}
+.detail {
+  position: relative;
+  margin: 6% 8% 3%;
+  text-align: center;
+  color: #753421;
+  font: italic 18px/1.35 Georgia;
+}
+.detail svg {
+  display: block;
+  width: min(210px, 80%);
+  margin: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .strip svg {
+    animation: drive 1.8s ease-in both;
+  }
+  .wing {
+    animation: fold 0.6s both;
+  }
+  .pull {
+    animation: pull 1.2s ease-out both;
+  }
+  .push {
+    animation: push 3.2s ease-in-out both;
+  }
+}
+@keyframes drive {
+  0%,
+  35% {
+    left: 0;
+  }
+}
+@keyframes fold {
+  from {
+    transform: rotate(0deg);
+  }
+}
+@keyframes pull {
+  from {
+    transform: translateX(44px);
+  }
+}
+@keyframes push {
+  from {
+    transform: translateX(-27px);
+  }
+  55%,
+  90% {
+    transform: translateX(-3px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .turn {
+    transform-origin: 211px 53px;
+    animation: turn 0.5s 1.15s ease-out both;
+  }
+  .gaze {
+    animation: gaze 0.25s 1.7s both;
+  }
+}
+@keyframes turn {
+  from {
+    transform: rotate(-18deg) translateY(3px);
+  }
+}
+@keyframes gaze {
+  from {
+    transform: translate(-4px, 2px);
+  }
+}
