@@ -1,3 +1,4 @@
+import { Syntax } from "./Editor";
 import { chapters, pages, tasks, type Page } from "../content/book";
 import type { Bookmark } from "../engine/bookReducer";
 import s from "./Book.module.css";
@@ -44,7 +45,9 @@ export function Glossary({ book, go }: Props) {
       {book.glossary.map((id) => (
         <section key={id}>
           <button onClick={() => go(id)}>{pages[id].title}&#x3000;›</button>
-          <pre>{tasks[id].example}</pre>
+          <pre>
+            <Syntax text={tasks[id].example} />
+          </pre>
           <p>{tasks[id].note}</p>
         </section>
       ))}

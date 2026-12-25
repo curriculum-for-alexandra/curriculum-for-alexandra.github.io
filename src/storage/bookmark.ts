@@ -1,3 +1,4 @@
+import { flightStatuses } from "../content/chapters/prologue";
 import { limits } from "../engine/exercises/sequence";
 import { isVariable, isOption } from "../content/chapters/variables";
 import { exercises, ids } from "../content/book";
@@ -7,6 +8,11 @@ export type Mode = "saved" | "memory" | "corrupt" | "unknown";
 function valid(b: Bookmark) {
   return (
     b?.version === 1 &&
+    (b.spellsOpen === undefined || typeof b.spellsOpen === "boolean") &&
+    (b.flightUpdate === undefined ||
+      (Number.isInteger(b.flightUpdate) &&
+        b.flightUpdate >= 0 &&
+        b.flightUpdate < flightStatuses.length)) &&
     (b.answers === undefined ||
       (!!b.answers &&
         typeof b.answers === "object" &&
@@ -45,7 +51,8 @@ export function load(): { state: Bookmark; mode: Mode } {
   try {
     const b: Bookmark = JSON.parse(raw);
     if (valid(b)) {
-      if (b.resume && !ids.includes(b.resume)) delete b.resume;
+      if (b.resume === "cover" || (b.resume && !ids.includes(b.resume)))
+        delete b.resume;
       if (!ids.includes(b.page))
         return { state: { ...b, page: "cover" }, mode: "unknown" };
       return { state: b, mode: "saved" };

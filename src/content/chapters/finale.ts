@@ -53,7 +53,7 @@ export const branches = {
 export const laterTasks = {
   C01: {
     prompt:
-      "На каждый грамм кофе возьми 16 г воды. Выбери знак между coffee и ratio",
+      "На каждый грамм кофе возьми 16 г воды. Поставь нужный знак между coffee и ratio",
     hints: [
       "Сколько воды приходится на один грамм?",
       "Возьми по 16 граммов воды столько раз, сколько граммов кофе на весах",
@@ -98,8 +98,7 @@ export const laterTasks = {
       "if (hasBook) {\n  alexandra.read()\n} else if (hasMusic) {\n  kirill.listenToJazz()\n} else {\n  kirill.makePun()\n}",
   },
   I03: {
-    prompt:
-      "Выбери, что случилось с рейсом. А потом нажми „Прожить эту версию“",
+    prompt: "Напиши true или false после знака = и нажми „Прожить эту версию“",
     hints: [
       "Вспомни, что случилось с рейсом в начале книги",
       "true оставит отмену в силе. false позволит самолёту взлететь",

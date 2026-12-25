@@ -1,5 +1,7 @@
 import cover from "./plates/cover.webp";
 import airport from "./plates/airport.webp";
+import cosmo from "./plates/cosmo.webp";
+import bench from "./plates/bench.webp";
 import road from "./plates/road.webp";
 import brew from "./plates/brew.webp";
 import coffee from "./plates/coffee.webp";
@@ -19,9 +21,23 @@ export const plates = {
   airport: {
     src: airport,
     ...landscape,
-    alt: "Саша с книгой и билетом ждёт рейса в Звартноце. За стеклом горы Еревана.",
+    alt: "Саша с билетом ждёт рейса в Звартноце. За стеклом горы Еревана.",
     states: ["cancelled", "update", "bus", "wheels"],
     points: { board: [0.29, 0.28] },
+  },
+  bench: {
+    src: bench,
+    ...landscape,
+    alt: "Саша сидит на скамейке у остановки. Одна рука лежит на колене, другая касается книги с золотой козой на переплёте. Вдали показалась маршрутка.",
+    states: ["bench"],
+    points: {},
+  },
+  cosmo: {
+    src: cosmo,
+    ...landscape,
+    alt: "Александра читает книгу с золотой козой на обложке. Над страницами парит крошечная планета с кольцами.",
+    states: ["title", "spells"],
+    points: {},
   },
   road: {
     src: road,

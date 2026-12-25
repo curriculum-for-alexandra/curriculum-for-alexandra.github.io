@@ -2,12 +2,18 @@ import { test, expect, type Page } from "@playwright/test";
 import { exercises, ids, pages, type Page as Scene } from "../src/content/book";
 
 async function open(page: Page, id: Scene) {
-  await page.getByRole("button", { name: /Оглавление/ }).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: id === "cover" ? "Обложка" : pages[id].title })
-    .first()
-    .click();
+  const start = page.getByRole("button", { name: "Открыть книгу" });
+  if (await start.isVisible()) await start.click();
+  if (id !== "airport") {
+    await page.getByRole("button", { name: /Оглавление/ }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", {
+        name: id === "cover" ? "Обложка" : pages[id].title,
+      })
+      .first()
+      .click();
+  }
   await expect(page.locator("h1")).toHaveText(pages[id].title);
 }
 
@@ -58,6 +64,9 @@ test("changing pages during a reaction and resetting preserves unrelated keys", 
   await page.getByRole("button", { name: /Оглавление/ }).click();
   await page.getByRole("button", { name: "Стереть закладку" }).click();
   await page.getByRole("button", { name: "Стереть", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Открыть книгу" }),
+  ).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("unrelated"))).toBe(
     "kept",
   );
@@ -67,6 +76,7 @@ for (const [width, height] of [
   [1280, 650],
   [1280, 800],
   [1440, 900],
+  [1494, 747],
   [640, 400],
 ]) {
   test.describe(width + "x" + height, () => {
@@ -99,6 +109,22 @@ for (const [width, height] of [
           await page.evaluate(() => document.documentElement.scrollWidth),
           id,
         ).toBeLessThanOrEqual(width);
+        if (width >= 1100 && id !== "cover") {
+          await expect
+            .poll(
+              () =>
+                page.locator("main").evaluate((el) => {
+                  const rect = el.getBoundingClientRect();
+                  return (
+                    rect.top >= 0 &&
+                    rect.bottom <= innerHeight &&
+                    document.documentElement.scrollHeight <= innerHeight
+                  );
+                }),
+              { message: id },
+            )
+            .toBe(true);
+        }
         const clipped = await page
           .locator("main button, main textarea, main select")
           .evaluateAll((nodes) =>
@@ -114,8 +140,12 @@ for (const [width, height] of [
           );
         expect(clipped, id).toEqual([]);
         if (id === "I01") {
-          await expect(page.getByRole("combobox")).toHaveCount(2);
+          await expect(page.getByRole("textbox")).toHaveValue(/Привет, Тоник!/);
+          await page.waitForFunction(
+            () => !document.documentElement.dataset.motion,
+          );
           await page.screenshot({
+            animations: "disabled",
             fullPage: true,
             path:
               "screenshots/layout-" +
@@ -135,22 +165,46 @@ for (const [width, height] of [
   });
 }
 
-test("I01 selection includes the current name without menu arrows", async ({
+test("all exercises accept complete edits, reject unrelated code and restore the example", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  for (const id of exercises) {
+    await open(page, id);
+    const editor = page.getByRole("textbox");
+    const original = await editor.inputValue();
+    if (id === "I01")
+      expect(original).toContain('kirill.say("Привет, Тоник!")');
+    await editor.fill("window.bad = true");
+    await expect(editor).toHaveValue("window.bad = true");
+    if (await page.getByRole("combobox").count())
+      await page.getByRole("combobox").selectOption({ index: 1 });
+    await editor.press("Control+Enter");
+    await expect(page.getByRole("alert")).toBeVisible();
+    expect(await page.evaluate(() => "bad" in window)).toBe(false);
+    await page.getByRole("button", { name: "Вернуть пример" }).click();
+    await expect(editor).toHaveValue(original);
+  }
+});
+
+test("CosmoScript accepts a typed phrase and rejects incomplete JS", async ({
   page,
 }) => {
   await page.goto("./");
-  await open(page, "I01");
-  const name = page.getByRole("combobox").first();
-  for (const value of ["Тоник", "Джин"]) {
-    await name.selectOption(value);
-    const text = await name.evaluate((el) => {
-      const r = document.createRange();
-      r.selectNodeContents(el.parentElement!.parentElement!);
-      const selection = window.getSelection()!;
-      selection.removeAllRanges();
-      selection.addRange(r);
-      return selection.toString().trim();
-    });
-    expect(text).toBe('kirill.say("Привет, ' + value + '!")');
-  }
+  await open(page, "P01");
+  const input = page.getByRole("textbox");
+  await input.click();
+  await page.keyboard.insertText("Ты любишь джаз?");
+  await expect(input).toHaveValue('kirill.say("Ты любишь джаз?")');
+  await input.fill('kirill.say("Ты любишь джаз?"');
+  await input.press("Meta+Enter");
+  await expect(page.getByRole("alert")).toContainText("Строка 1");
+  await input.fill("kirill.say('Ты любишь джаз?'); // первая реплика");
+  await input.press("Meta+Enter");
+  await expect(
+    page.getByText("Ты любишь джаз?", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("main pre span span")).not.toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });

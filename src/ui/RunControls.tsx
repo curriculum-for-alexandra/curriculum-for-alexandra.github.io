@@ -1,3 +1,4 @@
+import { smooth } from "./motion";
 import { useState } from "react";
 import { tasks, type Exercise } from "../content/book";
 import type { Result } from "../engine/exercises";
@@ -30,16 +31,19 @@ export function RunControls({
   return (
     <>
       <div>
-        <button onClick={() => apply(false)}>Вернуть пример</button>
-        {result && <button onClick={run}>Ещё раз</button>}
+        <button onClick={() => smooth(() => apply(false))}>
+          Вернуть пример
+        </button>
+        {result && <button onClick={() => smooth(run)}>Ещё раз</button>}
       </div>
       <button
         disabled={disabled}
         className={s.primary}
         onClick={(e) => {
           if (e.detail < 2) {
-            if (result?.ok || nextStep) advance();
-            else run();
+            if (nextStep) smooth(advance);
+            else if (result?.ok) advance();
+            else smooth(run);
           }
         }}
       >
@@ -54,7 +58,11 @@ export function RunControls({
             : "Выполнить"}
       </button>
       <div className={s.secondary}>
-        <button onClick={() => (hint === 2 ? apply(true) : setHint(hint + 1))}>
+        <button
+          onClick={() =>
+            smooth(() => (hint === 2 ? apply(true) : setHint(hint + 1)))
+          }
+        >
           {["Подсказка", "Ещё подсказка", "Показать решение"][hint]}
         </button>
         <span>·</span>

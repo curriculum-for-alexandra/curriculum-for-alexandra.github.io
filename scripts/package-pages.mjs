@@ -15,6 +15,8 @@ const files = [];
 const images = new Set([
   "cover",
   "airport",
+  "bench",
+  "cosmo",
   "road",
   "sky",
   "coffee",

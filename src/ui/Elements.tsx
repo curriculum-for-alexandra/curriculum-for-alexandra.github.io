@@ -1,3 +1,4 @@
+import { smooth } from "./motion";
 import s from "./Book.module.css";
 import { plates } from "../art/plates";
 import { useState } from "react";
@@ -34,14 +35,16 @@ export function Room({
         {finds && (
           <Hotspots
             secrets={finds.secrets}
-            open={(id) => {
-              setDetail({
-                id,
-                repeat: finds.secrets.includes(id),
-                key: (detail?.key ?? 0) + 1,
-              });
-              finds.discover(id);
-            }}
+            open={(id) =>
+              smooth(() => {
+                setDetail({
+                  id,
+                  repeat: finds.secrets.includes(id),
+                  key: (detail?.key ?? 0) + 1,
+                });
+                finds.discover(id);
+              })
+            }
           />
         )}
       </div>

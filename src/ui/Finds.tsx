@@ -1,3 +1,4 @@
+import { smooth } from "./motion";
 import { useState } from "react";
 import s from "./Finds.module.css";
 import { plates } from "../art/plates";
@@ -21,10 +22,12 @@ export function Departures({ secrets, discover }: FindsProps) {
       <button
         id="refresh-flight"
         aria-label="Обновить табло"
-        onClick={() => {
-          if (index === 2) discover("F01");
-          setIndex(Math.min(3, index + 1));
-        }}
+        onClick={() =>
+          smooth(() => {
+            if (index === 2) discover("F01");
+            setIndex(Math.min(3, index + 1));
+          })
+        }
       >
         Обновить табло
       </button>

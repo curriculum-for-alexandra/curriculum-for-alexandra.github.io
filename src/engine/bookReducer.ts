@@ -1,3 +1,4 @@
+import { flightStatuses } from "../content/chapters/prologue";
 import { isVariable, type VariableId } from "../content/chapters/variables";
 import { pages, type Exercise, type Page } from "../content/book";
 import type { Outcome, Steps } from "./exercises/sequence";
@@ -5,6 +6,8 @@ export type Bookmark = {
   version: 1;
   page: Page;
   resume?: Page;
+  flightUpdate?: number;
+  spellsOpen?: boolean;
   done: Exercise[];
   skipped: Exercise[];
   glossary: Exercise[];
@@ -27,6 +30,9 @@ export const initial: Bookmark = {
   steps: {},
 };
 type Action =
+  | { type: "reread" }
+  | { type: "refreshBoard" }
+  | { type: "turnCosmo" }
   | { type: "discover"; id: Bookmark["secrets"][number] }
   | { type: "go"; page: Page }
   | { type: "skip"; id: Exercise }
@@ -37,6 +43,23 @@ type Action =
 const add = <T>(list: T[], id: T) => Array.from(new Set([...list, id]));
 export function bookReducer(state: Bookmark, a: Action): Bookmark {
   switch (a.type) {
+    case "reread":
+      return { ...state, page: "cover", resume: "airport", flightUpdate: 0 };
+    case "turnCosmo":
+      return state.page === "cosmo" ? { ...state, spellsOpen: true } : state;
+    case "refreshBoard": {
+      const flightUpdate = (state.flightUpdate ?? 0) + 1;
+      if (state.page !== "airport" || flightUpdate >= flightStatuses.length)
+        return state;
+      return {
+        ...state,
+        flightUpdate,
+        secrets:
+          flightUpdate === flightStatuses.length - 1
+            ? add(state.secrets, "F01")
+            : state.secrets,
+      };
+    }
     case "discover":
       return { ...state, secrets: add(state.secrets, a.id) };
     case "example":
@@ -49,6 +72,10 @@ export function bookReducer(state: Bookmark, a: Action): Bookmark {
       return {
         ...state,
         page: a.page,
+        spellsOpen:
+          a.page === "cover" || (a.page === "cosmo" && state.page === "cover")
+            ? state.spellsOpen
+            : undefined,
         resume: a.page === "cover" ? state.resume : a.page,
       };
     case "skip":

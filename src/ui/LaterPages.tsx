@@ -1,3 +1,13 @@
+import { Editor } from "./Editor";
+import {
+  inspect,
+  flightCode,
+  coffeeCode,
+  eveningCode,
+  forecastCode,
+} from "../engine/code";
+import { Sheets } from "./Sheets";
+import { smooth } from "./motion";
 import { Departures } from "./Finds";
 import { useState, type Dispatch } from "react";
 import { Cafe, LampGrid } from "../art/Cafe";
@@ -27,6 +37,7 @@ import s from "./Book.module.css";
 import f from "./Finale.module.css";
 
 interface Props {
+  heading: React.ReactNode;
   id: LaterId;
   book: Bookmark;
   dispatch: Dispatch<Parameters<typeof bookReducer>[1]>;
@@ -67,16 +78,34 @@ function Pick({
     </span>
   );
 }
-function Flight({ book, dispatch, go }: Props) {
+function Flight({ heading, book, dispatch, go }: Props) {
   const { lastRunCancelled: last, selectedCancelled: selected } = book;
   const [hint, setHint] = useState(0);
-  const pending = last !== null && last !== selected;
-  const select = (cancelled: boolean) =>
+  const [source, setSource] = useState(() => flightCode(selected));
+  const [error, setError] = useState("");
+  const [edited, setEdited] = useState(false);
+  const pending = last !== null && (edited || last !== selected);
+  const select = (cancelled: boolean) => {
+    setSource(flightCode(cancelled));
+    setEdited(false);
+    setError("");
     dispatch({ type: "selectFlight", cancelled });
-  const launch = () =>
+  };
+  function launch() {
+    const check = inspect(source);
+    if ("error" in check) return setError(check.error);
+    const cancelled = check.matches(flightCode(true));
+    if (!cancelled && !check.matches(flightCode(false)))
+      return setError(
+        "Укажи true или false для flightCancelled и проверь обе ветки.",
+      );
+    setError("");
+    setEdited(false);
+    dispatch({ type: "selectFlight", cancelled });
     dispatch({ type: "run", id: "I03", result: { ok: true, messages: [] } });
+  }
   return (
-    <>
+    <Sheets heading={heading}>
       <article className={f.flight} aria-live="polite">
         <div className={s.scene}>
           <Journey
@@ -122,42 +151,42 @@ function Flight({ book, dispatch, go }: Props) {
           )}
         </div>
       </article>
-      <section className={s.right + " " + s.compact + " " + f.actions}>
+      <section className={s.right + " " + f.actions}>
         <div className={s.prompt}>{laterTasks.I03.prompt}</div>
         <small>flightCancelled означает „рейс отменён“</small>
         <Rule />
-        <div className={s.code}>
-          <div>
-            let flightCancelled ={" "}
-            <Pick
-              label="Рейс отменён"
-              value={String(selected)}
-              options={["true", "false"]}
-              change={(v) => select(v === "true")}
-            />
-          </div>
-          <div>{"if (flightCancelled) {"}</div>
-          <div className={last === true ? s.active : ""}>
-            {"  takeMinibus()"}
-          </div>
-          <div>{"} else {"}</div>
-          <div className={last === false ? s.active : ""}>
-            {"  takePlane()"}
-          </div>
-          <div>{"}"}</div>
-        </div>
+        <Editor
+          value={source}
+          change={(text) => {
+            setSource(text);
+            const draft = inspect(text);
+            if ("matches" in draft) {
+              const cancelled = draft.matches(flightCode(true));
+              if (cancelled || draft.matches(flightCode(false)))
+                dispatch({ type: "selectFlight", cancelled });
+            }
+            setEdited(true);
+            setError("");
+          }}
+          error={error}
+          run={launch}
+          active={!edited && last !== null ? (last ? 3 : 5) : undefined}
+        />
         <Rule />
         {pending && <p role="status">Выбор изменён. История пока прежняя</p>}
-        <button className={f.return} onClick={() => select(true)}>
+        <button className={f.return} onClick={() => smooth(() => select(true))}>
           Вернуть пример
         </button>
         {last !== null && (
-          <button className={f.return} onClick={() => select(!last)}>
+          <button
+            className={f.return}
+            onClick={() => smooth(() => select(!last))}
+          >
             Посмотреть другую версию
           </button>
         )}
         {last === null || pending ? (
-          <button className={s.primary} onClick={launch}>
+          <button className={s.primary} onClick={() => smooth(launch, "page")}>
             Прожить эту версию
           </button>
         ) : null}
@@ -170,7 +199,7 @@ function Flight({ book, dispatch, go }: Props) {
           </button>
         )}
         <div className={s.secondary}>
-          <button onClick={() => setHint((hint + 1) % 4)}>
+          <button onClick={() => smooth(() => setHint((h) => (h + 1) % 4))}>
             {
               ["Подсказка", "Ещё подсказка", "Показать оба пути", "Скрыть"][
                 hint
@@ -187,20 +216,24 @@ function Flight({ book, dispatch, go }: Props) {
             <Paragraphs lines={laterTasks.I03.hints.slice(0, hint)} />
             {hint === 3 && (
               <>
-                <button onClick={() => select(true)}>По дороге</button>
-                <button onClick={() => select(false)}>По воздуху</button>
+                <button onClick={() => smooth(() => select(true))}>
+                  По дороге
+                </button>
+                <button onClick={() => smooth(() => select(false))}>
+                  По воздуху
+                </button>
               </>
             )}
           </aside>
         )}
       </section>
-    </>
+    </Sheets>
   );
 }
 export function LaterPages(props: Props) {
   return props.id === "I03" ? <Flight {...props} /> : <Sequence {...props} />;
 }
-function Sequence({ id, book, dispatch, go, jazz }: Props) {
+function Sequence({ heading, id, book, dispatch, go, jazz }: Props) {
   const { steps } = book;
   const task = laterTasks[id];
   const progress = id === "I03" ? 0 : (steps[id] ?? 0);
@@ -214,7 +247,8 @@ function Sequence({ id, book, dispatch, go, jazz }: Props) {
         : 0,
   );
   const [mass, setMass] = useState(steps.C01 ?? 18);
-  const [op, setOp] = useState<Operator>(mass === 15 ? "*" : "+");
+
+  const [operator, setOperator] = useState<Operator>("*");
   const [logic, setLogic] = useState<"&&" | "||">(steps.C04 ? "&&" : "||");
   const [guess, setGuess] = useState(() =>
     id === "I02" && progress === 3
@@ -223,6 +257,15 @@ function Sequence({ id, book, dispatch, go, jazz }: Props) {
         ? "true"
         : "",
   );
+  const [error, setError] = useState("");
+  function example(solved: boolean) {
+    if (id === "C01") return coffeeCode(solved ? mass : 18, solved ? "*" : "+");
+    if (id === "C03") return forecastCode(solved ? index : 0);
+    if (id === "C04") return solved ? task.example : "hasCoffee || bookOpen";
+    if (id === "I02") return eveningCode(solved ? index : 0);
+    return task.example;
+  }
+  const [source, setSource] = useState(() => example(progress > 0));
   const [help, setHelp] = useState(false);
   const [result, setResult] = useState<Outcome | undefined>(() => {
     if (id === "C01" && steps.brewed) return brew(15, "*");
@@ -240,18 +283,20 @@ function Sequence({ id, book, dispatch, go, jazz }: Props) {
     (id === "C01" || id === "C03" || id === "I02");
   const needsGuess = (id === "I02" || id === "C03") && !guess;
   function clear() {
+    setError("");
     setResult(undefined);
     setHelp(false);
   }
   function preset(solved: boolean) {
     clear();
+    setSource(example(solved));
     setBonus(false);
     setBookOpen(true);
     if (!solved) {
       setGuess("");
       setIndex(0);
       setMass(18);
-      setOp("+");
+
       setLogic("||");
       dispatch({
         type: "example",
@@ -262,33 +307,59 @@ function Sequence({ id, book, dispatch, go, jazz }: Props) {
               ? { C02: 2 }
               : { [id]: 0 },
       });
-    } else if (id === "C01") setOp("*");
-    else if (id === "C02") setHelp(true);
+    } else if (id === "C02") setHelp(true);
     else if (id === "C03") setGuess(String(index === 1));
     else if (id === "I02") setGuess(choices[hasBook ? 0 : hasMusic ? 1 : 2]);
-    else setLogic("&&");
+    else if (id === "C04") setLogic("&&");
   }
   function run() {
     if (needsGuess) return;
-    const outcome: Outcome =
-      id === "C01"
-        ? brew(mass, op)
-        : id === "C02"
+    const check = inspect(source);
+    if ("error" in check) return setError(check.error);
+    let outcome: Outcome;
+    if (id === "C01") {
+      const op = (["+", "-", "*"] as Operator[]).find((o) =>
+        check.matches(coffeeCode(mass, o)),
+      );
+      if (!op)
+        return setError(
+          "Проверь массу кофе, пропорцию 16 и знак между coffee и ratio.",
+        );
+      setOperator(op);
+      outcome = brew(mass, op);
+    } else if (id === "C04") {
+      const and =
+        check.matches("hasCoffee && bookOpen") ||
+        check.matches("bookOpen && hasCoffee");
+      if (
+        !and &&
+        !check.matches("hasCoffee || bookOpen") &&
+        !check.matches("bookOpen || hasCoffee")
+      )
+        return setError("Соедини hasCoffee и bookOpen знаком && или ||.");
+      setLogic(and ? "&&" : "||");
+      outcome = {
+        ok: and,
+        steps: { C04: Number(and) },
+        messages: and
+          ? []
+          : [
+              "Сейчас хватает даже одной чашки. А мы договорились ещё и открыть книгу",
+            ],
+      };
+    } else {
+      if (!check.matches(example(true)))
+        return setError(
+          "Проверь команды и исходные данные этого шага. Можно вернуть пример.",
+        );
+      outcome =
+        id === "C02"
           ? share(count)
           : id === "C03"
             ? predict(index, guess)
-            : id === "I02"
-              ? evening(index, guess)
-              : {
-                  ok: logic === "&&",
-                  steps: { C04: Number(logic === "&&") },
-                  messages:
-                    logic === "||"
-                      ? [
-                          "Сейчас хватает даже одной чашки. А мы договорились ещё и открыть книгу",
-                        ]
-                      : [],
-                };
+            : evening(index, guess);
+    }
+    setError("");
     setResult(outcome);
     setHelp(false);
     dispatch({ type: "run", id, result: outcome });
@@ -298,8 +369,13 @@ function Sequence({ id, book, dispatch, go, jazz }: Props) {
       go(pages[id].next);
       return;
     }
-    if (id === "C01") setMass(15);
-    else {
+    if (id === "C01") {
+      setMass(15);
+      setSource(coffeeCode(15, "*"));
+    } else {
+      setSource(
+        id === "C03" ? forecastCode(index + 1) : eveningCode(index + 1),
+      );
       setIndex(index + 1);
       setGuess("");
     }
@@ -315,7 +391,7 @@ function Sequence({ id, book, dispatch, go, jazz }: Props) {
         ][index] + " Что случится первым?"
       : task.prompt;
   return (
-    <>
+    <Sheets heading={heading}>
       <article className={f.left}>
         {id === "I02" ? (
           <Room labels={false} />
@@ -333,7 +409,7 @@ function Sequence({ id, book, dispatch, go, jazz }: Props) {
             {id === "C01" && (
               <div className={f.scale}>
                 {result?.water !== undefined
-                  ? `${mass} ${op} 16 = ${result.water} г`
+                  ? `${mass} ${operator} 16 = ${result.water} г`
                   : `Кофе · ${mass} г`}
               </div>
             )}
@@ -364,84 +440,22 @@ function Sequence({ id, book, dispatch, go, jazz }: Props) {
         </div>
         {id !== "C04" && <div className={s.fruit} />}
       </article>
-      <section className={s.right + " " + s.compact + " " + f.actions}>
+      <section className={s.right + " " + f.actions}>
         <div className={s.prompt}>{stepPrompt}</div>
-        {id === "I02" && (
-          <div className={f.state}>
-            hasBook = {String(hasBook)}&#x3000;hasMusic = {String(hasMusic)}
-          </div>
-        )}
         <Rule />
-        <div className={s.code}>
-          {id === "C01" && (
-            <>
-              <div>const coffee = {mass}</div>
-              <div>const ratio = 16</div>
-              <div>
-                let water = coffee{" "}
-                <Pick
-                  label="Знак"
-                  options={["+", "-", "*"]}
-                  value={op}
-                  change={(v) => {
-                    clear();
-                    setOp(v as Operator);
-                  }}
-                />{" "}
-                ratio
-              </div>
-            </>
-          )}
-          {id === "C02" && (
-            <>
-              <div>let shu = 2</div>
-              <div className={result ? s.active : ""}>shu -= 1</div>
-            </>
-          )}
-          {id === "C03" && (
-            <>
-              <div className={result?.steps ? s.active : ""}>
-                let shu = {count}
-              </div>
-              <div>shu === 0</div>
-            </>
-          )}
-          {id === "C04" && (
-            <div>
-              hasCoffee{" "}
-              <Pick
-                label="Условие"
-                options={["||", "&&"]}
-                value={logic}
-                change={(v) => {
-                  clear();
-                  setLogic(v as "&&" | "||");
-                  setBonus(false);
-                }}
-              />{" "}
-              bookOpen
-            </div>
-          )}
-          {id === "I02" &&
-            task.example.split("\n").map((line, i) => (
-              <div
-                key={i}
-                className={
-                  result?.branch !== undefined
-                    ? i === result.branch * 2 + 1
-                      ? s.active
-                      : i > result.branch * 2 + 1
-                        ? f.dim
-                        : i % 2 === 0
-                          ? f.checked
-                          : ""
-                    : ""
-                }
-              >
-                {line}
-              </div>
-            ))}
-        </div>
+        <Editor
+          value={source}
+          error={error}
+          run={run}
+          change={(text) => {
+            clear();
+            setSource(text);
+            setBonus(false);
+          }}
+          active={
+            result?.branch !== undefined ? 3 + result.branch * 2 : undefined
+          }
+        />
         <Rule />
         {(id === "C03" || id === "I02") && (
           <div className={f.forecast}>
@@ -477,10 +491,12 @@ function Sequence({ id, book, dispatch, go, jazz }: Props) {
         />
         {id === "C04" && result?.ok && (
           <>
-            <button onClick={() => setBonus(!bonus)}>А если наоборот?</button>
+            <button onClick={() => smooth(() => setBonus((v) => !v))}>
+              А если наоборот?
+            </button>
             {bonus && (
               <div>
-                <button onClick={() => setBookOpen(!bookOpen)}>
+                <button onClick={() => smooth(() => setBookOpen((v) => !v))}>
                   {bookOpen ? "Книга открыта" : "Книга закрыта"}
                 </button>
                 <code>!bookOpen → {String(bookClosed(bookOpen))}</code>
@@ -490,11 +506,14 @@ function Sequence({ id, book, dispatch, go, jazz }: Props) {
         )}
         {id === "I02" && result?.ok && index === 2 && (
           <button
-            onClick={() => {
-              clear();
-              setGuess("");
-              setIndex(3);
-            }}
+            onClick={() =>
+              smooth(() => {
+                clear();
+                setGuess("");
+                setIndex(3);
+                setSource(eveningCode(3));
+              })
+            }
           >
             А если есть только книга?
           </button>
@@ -503,6 +522,6 @@ function Sequence({ id, book, dispatch, go, jazz }: Props) {
           <button onClick={() => go("I03")}>Продолжить</button>
         )}
       </section>
-    </>
+    </Sheets>
   );
 }

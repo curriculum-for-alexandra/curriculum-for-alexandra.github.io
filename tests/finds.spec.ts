@@ -14,6 +14,7 @@ test("keyboard finds, reduced motion, replay and storage", async ({
       );
 
     await page.screenshot({
+      animations: "disabled",
       fullPage: true,
       path:
         "screenshots/" +
@@ -23,22 +24,74 @@ test("keyboard finds, reduced motion, replay and storage", async ({
     });
   }
   await page.goto("./");
-  await button("Открыть книгу").press("Enter");
+  await expect(button("Оглавление")).toHaveCount(0);
+  await expect(page.locator("h1")).toHaveText(
+    "Чрезвычайные происшествия госпожи Ес и некоторые особенности устройства мироздания",
+  );
+  const openBook = button("Открыть книгу");
+  const firstPosition = await openBook.boundingBox();
+  await openBook.press("Enter");
+  const board = page.getByRole("table", { name: "Табло вылетов" });
+  const status = board.getByRole("cell").last();
+  await expect(status).toHaveText("Вылет в 15:00");
+  await expect(board.getByRole("columnheader")).toHaveText(["Рейс", "Статус"]);
+  await expect(board.getByRole("cell").first()).toHaveText("Ереван - Тбилиси");
   const update = button("Обновить табло");
   for (const [i, line] of [
-    "Уточняем время",
-    "Ближайший вылет",
-    "Просьба застегнуть",
+    "Задержан на 2 часа",
+    "Задержан на 6 часов",
+    "Задержан на 4 часа",
+    "Всё ещё задержан",
+    "Мы уточняем",
+    "Задержан на 10 часов",
+    "Попробуйте маршрутку",
+    "Задержан",
+    "Попробуйте маршрутку",
+    "Да, нам всё равно что у вас были планы",
   ].entries()) {
-    await update.press(i === 1 ? "Space" : "Enter");
-    await expect(page.getByText(line)).toBeVisible();
-    await expect(page.getByText("Рейс отменён", { exact: true })).toBeVisible();
-    expect((await read()).secrets).toEqual(i === 2 ? ["F01"] : []);
+    await update.press(i % 2 ? "Space" : "Enter");
+    if (i === 6) await page.reload();
+    await expect(status).toHaveText(line);
+    expect((await read()).secrets).toEqual(i === 9 ? ["F01"] : []);
+    if (i < 9)
+      await expect(button("Отправиться искать маршрутку")).toHaveCount(0);
   }
-  await update.press("Enter");
   await page.reload();
-  await expect(page.getByRole("img", { name: /Самолёт сложил/ })).toBeVisible();
+  await expect(update).toHaveCount(0);
+  await expect(button("Отправиться искать маршрутку")).toBeVisible();
   await shot("F01");
+  await button("Оглавление").click();
+  await button("Обложка").click();
+  await expect(openBook).toHaveCount(0);
+  await expect(page.locator("main button")).toHaveCount(1);
+  await shot("resume");
+  expect((await button("Продолжить чтение").boundingBox())?.y).toBeCloseTo(
+    firstPosition!.y,
+    0,
+  );
+  await button("Продолжить чтение").click();
+  await button("Отправиться искать маршрутку").press("Enter");
+  await expect(page.locator("h1")).toHaveText("Свободное место");
+  await page.reload();
+  await expect(page.getByText("Сядь у окна.")).toBeVisible();
+  await shot("bench");
+  await button("Открыть найденную книгу").press("Enter");
+  await expect(page.locator("h1")).toHaveText("CosmoScript");
+  await expect(
+    page.getByText("краткое пособие по языку управления вселенной"),
+  ).toBeVisible();
+  await shot("cosmo");
+  await button("Перелистнуть страницу").press("Enter");
+  await expect(page.getByText("Скобка тут же закрылась.")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("main code")).toHaveCount(3);
+  await shot("spells");
+  await button("Сесть в маршрутку").press("Enter");
+  await expect(page.getByRole("textbox")).toBeVisible();
+  await button("Оглавление").press("Enter");
+  await button("Обложка").click();
+  await button("Продолжить чтение").click();
+  await expect(page.getByRole("textbox")).toBeVisible();
   await button("Оглавление").press("Enter");
   await button("Вопрос о тождестве").press("Enter");
   const before = await read();
@@ -76,4 +129,6 @@ test("keyboard finds, reduced motion, replay and storage", async ({
   await button("Стереть закладку").click();
   await page.getByRole("button", { name: "Стереть", exact: true }).click();
   expect(await read()).toBeNull();
+  await expect(openBook).toBeVisible();
+  await expect(button("Продолжить чтение")).toHaveCount(0);
 });

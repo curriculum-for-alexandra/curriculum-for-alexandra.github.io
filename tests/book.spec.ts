@@ -1,10 +1,28 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+async function waitForTurn(page: Page) {
+  await page.waitForFunction(() => !document.documentElement.dataset.motion);
+}
+async function clickButton(page: Page, name: string) {
+  await page.getByRole("button", { name }).first().click();
+  await waitForTurn(page);
+}
+async function takeMinibus(page: Page) {
+  const refresh = page.getByRole("button", { name: "Обновить табло" });
+  for (let i = 0; i < 10; i++) await refresh.click();
+  await page
+    .getByRole("button", { name: "Отправиться искать маршрутку" })
+    .click();
+  await clickButton(page, "Открыть найденную книгу");
+  await clickButton(page, "Перелистнуть страницу");
+  await clickButton(page, "Сесть в маршрутку");
+}
+
 test("first reading", async ({ page: original, context }, info) => {
   let page = original;
   test.setTimeout(Math.max(info.timeout, 480000));
-  const click = (name: string) =>
-    page.getByRole("button", { name }).first().click();
+  const click = (name: string) => clickButton(page, name);
   const snap = async (name: string) => {
+    await waitForTurn(page);
     await page.waitForFunction(() => document.fonts.status === "loaded");
     await page.evaluate(async () => {
       const urls = new Set(
@@ -33,6 +51,7 @@ test("first reading", async ({ page: original, context }, info) => {
         Promise.all(images.map((img) => (img as HTMLImageElement).decode())),
       );
     await page.screenshot({
+      animations: "disabled",
       fullPage: true,
       path:
         "screenshots/" +
@@ -45,13 +64,14 @@ test("first reading", async ({ page: original, context }, info) => {
   await snap("cover");
   await click("Открыть книгу");
   await snap("airport");
-  await click("Сесть в маршрутку");
+  await takeMinibus(page);
   await snap("P01");
   const text = "А «Мы» ты читал?";
   const input = page.getByRole("textbox");
-  await input.fill(text);
+  await input.fill("kirill.say(" + JSON.stringify(text) + ")");
   await input.press("Meta+Enter");
   await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+  await snap("P01-result");
   await click("Продолжить");
   await page.reload();
   await snap("P02");
@@ -66,7 +86,20 @@ test("first reading", async ({ page: original, context }, info) => {
   expect(await page.getByText(text, { exact: true }).textContent()).toBe(text);
   await click("Перейти к главе I");
   const choose = async (value: string) => {
-    await page.getByRole("combobox").selectOption(value);
+    const input = page.getByRole("textbox");
+    if (await page.getByRole("combobox").count())
+      await page.getByRole("combobox").selectOption(value);
+    else {
+      const code = await input.inputValue();
+      const lines = code.split("\n");
+      if (code.startsWith("const nickname")) lines[2] = value;
+      else if (code.startsWith("const coffee"))
+        lines[2] = "let water = coffee " + value + " ratio";
+      else if (code.startsWith("hasCoffee"))
+        lines[0] = "hasCoffee " + value + " bookOpen";
+      else lines[0] = lines[0].split(" = ")[0] + " = " + value;
+      await input.fill(lines.join("\n"));
+    }
     await click("Выполнить");
   };
   await snap("V01");
@@ -96,15 +129,17 @@ test("first reading", async ({ page: original, context }, info) => {
   await click("Обложка");
   await page.reload();
   await click("Продолжить чтение");
-  await expect(page.getByRole("combobox")).toHaveValue("3");
+  await expect(page.getByRole("textbox")).toHaveValue(
+    "let jugglingItems = 3\ntypeof jugglingItems",
+  );
   await click("Продолжить");
   await click("Выполнить");
   await expect(page.getByText(/весьма непоследовательно/)).toBeVisible();
-  await page.getByRole("combobox").selectOption("false");
+  await page.getByRole("textbox").fill("let isTalking = false");
   await expect(page.getByText(/весьма непоследовательно/)).toBeVisible();
   await expect(page.getByRole("img", { name: /половинки/ })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("combobox")).toHaveValue("true");
+  await expect(page.getByRole("textbox")).toHaveValue("let isTalking = true");
   await choose("false");
   await expect(page.getByRole("img", { name: /половинки/ })).toBeVisible();
   await expect(page.getByText(/весьма непоследовательно/)).toHaveCount(0);
@@ -135,8 +170,8 @@ test("first reading", async ({ page: original, context }, info) => {
   await page.close();
   page = await context.newPage();
   await page.goto("./");
-  await expect(page.getByRole("combobox")).toHaveValue("*");
-  await expect(page.getByText("const coffee = 15")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveValue(/coffee \* ratio/);
+  await expect(page.getByRole("textbox")).toHaveValue(/^const coffee = 15/);
   await click("Выполнить");
   await expect(page.getByText(/240 г/)).toBeVisible();
   await snap("C01-result");
@@ -176,11 +211,15 @@ test("first reading", async ({ page: original, context }, info) => {
   await expect(page.getByAltText(/Саша и Кирилл/)).toBeInViewport({
     ratio: 0.99,
   });
-  const selects = page.getByRole("combobox");
-  await selects.first().selectOption("Джин");
+  const cats = page.getByRole("textbox");
+  await cats.fill(
+    (await cats.inputValue()).replace("Привет, Тоник!", "Привет, Джин!"),
+  );
   await click("Выполнить");
   await expect(page.getByText(/Сейчас к Кириллу подошёл Тоник/)).toBeVisible();
-  await selects.last().selectOption("Тоник");
+  await cats.fill(
+    (await cats.inputValue()).replace(/Джин!([^!]+)$/, "Тоник!$1"),
+  );
   await click("Выполнить");
   await expect(page.getByText(/Я их, между прочим/)).toBeVisible();
   await click("Продолжить");
@@ -220,27 +259,27 @@ test("first reading", async ({ page: original, context }, info) => {
       () => JSON.parse(localStorage.getItem("yes-book:book1:v1")!).done,
     ),
   ).toHaveLength(13);
+  await click("Перечитать с начала");
+  await click("Продолжить чтение");
+  await expect(page.getByText("Вылет в 15:00")).toBeVisible();
 });
 test("demo, keyboard, storage, skips and reset", async ({ page }) => {
-  const click = (name: string) =>
-    page.getByRole("button", { name }).first().click();
+  const click = (name: string) => clickButton(page, name);
   await page.goto("./");
   await click("Открыть книгу");
-  await click("Сесть в маршрутку");
+  await takeMinibus(page);
   const input = page.getByRole("textbox");
-  await input.click();
-  expect(
-    await input.evaluate((el) => (el as HTMLTextAreaElement).selectionEnd),
-  ).toBe(7);
+  await expect(input).toHaveValue('kirill.say("")');
+  await input.fill('kirill.say("Привет!")');
   await click("Выполнить");
   await expect(page.getByText(/А теперь подскажи/)).toBeVisible();
-  await input.fill("   ");
+  await input.fill('kirill.say("   ")');
   await click("Выполнить");
   await expect(page.getByText(/Пауза вышла/)).toBeVisible();
   await click("Подсказка");
   await click("Ещё подсказка");
   await click("Показать решение");
-  await expect(input).toHaveValue("Ты любишь Параджанова?");
+  await expect(input).toHaveValue('kirill.say("Ты любишь Параджанова?")');
   await click("Выполнить");
   await click("Справочник");
   await page.keyboard.press("Escape");
@@ -288,7 +327,8 @@ test("memory mode and narrow screens", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
   await expect(page.getByText(/После закрытия/)).toBeVisible();
-  await page.getByText("Оглавление").click();
+  await clickButton(page, "Открыть книгу");
+  await page.getByRole("button", { name: /Оглавление/ }).click();
   await page.getByText("Вопрос о тождестве").click();
   for (const [width, height] of [
     [1440, 900],
@@ -310,13 +350,13 @@ test("corrupt bookmark is preserved and unknown scene opens contents", async ({
   await page.goto("./");
   await page.evaluate(() => localStorage.setItem("yes-book:book1:v1", "{"));
   await page.reload();
-  await page.getByText("Открыть книгу").click();
+  await clickButton(page, "Открыть книгу");
   expect(
     await page.evaluate(() => localStorage.getItem("yes-book:book1:v1")),
   ).toBe("{");
   await page.evaluate(() => localStorage.removeItem("yes-book:book1:v1"));
   await page.reload();
-  await page.getByText("Открыть книгу").click();
+  await clickButton(page, "Открыть книгу");
   await page.evaluate(() => {
     const key = "yes-book:book1:v1";
     localStorage.setItem(
@@ -331,14 +371,13 @@ test("corrupt bookmark is preserved and unknown scene opens contents", async ({
   await page.reload();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByText("Право первого слова").click();
-  await expect(page.getByRole("textbox")).toHaveValue("тест");
+  await expect(page.getByRole("textbox")).toHaveValue('kirill.say("тест")');
 });
 test("skip all, return to cats and solve with hints", async ({ page }) => {
-  const click = (name: string) =>
-    page.getByRole("button", { name }).first().click();
+  const click = (name: string) => clickButton(page, name);
   await page.goto("./");
   await click("Открыть книгу");
-  await click("Сесть в маршрутку");
+  await takeMinibus(page);
   await click("Пропустить");
   await click("Пропустить");
   await click("Перейти к главе I");
@@ -379,15 +418,17 @@ test("console gestures share the scene without completing P02", async ({
   page,
 }) => {
   await page.goto("./");
-  const click = (name: string) =>
-    page.getByRole("button", { name }).first().click();
+  const click = (name: string) => clickButton(page, name);
   expect(await page.evaluate(() => window.kirill!.juggle())).toContain(
     "На три счёта",
   );
+  await click("Открыть книгу");
   await click("Оглавление");
   await click("Право первого слова");
   await page.evaluate(() => window.kirill!.say("А «Мы» ты читал?"));
-  await expect(page.getByRole("textbox")).toHaveValue("А «Мы» ты читал?");
+  await expect(page.getByRole("textbox")).toHaveValue(
+    'kirill.say("А «Мы» ты читал?")',
+  );
   await click("Продолжить");
   await page.evaluate(() => window.kirill!.juggle());
   await expect(
@@ -419,16 +460,18 @@ test("quota failure, draft preservation, keyboard and chapter navigation", async
     };
   });
   await page.goto("./");
-  const click = (name: string) =>
-    page.getByRole("button", { name }).first().click();
+  const click = (name: string) => clickButton(page, name);
+  await click("Открыть книгу");
   await click("Оглавление");
   await click("Храм");
   await expect(page.getByText(/После закрытия/)).toBeVisible();
-  await page.getByRole("combobox").selectOption('"academic"');
+  await page.getByRole("textbox").fill('let vocabulary = "academic"');
   await click("Справочник");
   await expect(page.getByText(/Здесь появятся/)).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("combobox")).toHaveValue('"academic"');
+  await expect(page.getByRole("textbox")).toHaveValue(
+    'let vocabulary = "academic"',
+  );
   await click("Подсказка");
   await click("Ещё подсказка");
   await click("Показать решение");
@@ -461,8 +504,8 @@ test("book emblem, saved demonstration and glossary return", async ({
   page,
 }) => {
   await page.goto("./");
-  const click = (name: string) =>
-    page.getByRole("button", { name }).first().click();
+  const click = (name: string) => clickButton(page, name);
+  await click("Открыть книгу");
   await click("Оглавление");
   await click("Право первого слова");
   await click("Подсказка");
@@ -494,17 +537,17 @@ test("memory only flight and letter with no ticket line", async ({ page }) => {
     }),
   );
   await page.goto("./");
-  const click = (name: string) =>
-    page.getByRole("button", { name }).first().click();
+  const click = (name: string) => clickButton(page, name);
   await expect(page.getByText(/После закрытия/)).toBeVisible();
   await click("Открыть книгу");
-  await click("Сесть в маршрутку");
+  await takeMinibus(page);
   for (let i = 0; i < 2; i++) await click("Пропустить");
   await click("Перейти к главе I");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Перейти к главе II");
   for (let i = 0; i < 6; i++) await click("Пропустить");
-  await page.getByRole("combobox").selectOption("false");
+  const flight = page.getByRole("textbox");
+  await flight.fill((await flight.inputValue()).replace("true", "false"));
   await click("Прожить эту версию");
   await expect(page.getByText("Самолёт вылетел вовремя.")).toBeVisible();
   await click("Открыть письмо");
@@ -515,9 +558,9 @@ test("memory only flight and letter with no ticket line", async ({ page }) => {
   await expect(page.getByText("Самолёт вылетел вовремя.")).toBeVisible();
 });
 test("coffee reset, hints and narrow layout", async ({ page }) => {
-  const click = (name: string) =>
-    page.getByRole("button", { name }).first().click();
+  const click = (name: string) => clickButton(page, name);
   await page.goto("./");
+  await click("Открыть книгу");
   await click("Оглавление");
   await click("На расстоянии");
   await click("Подсказка");
@@ -525,7 +568,7 @@ test("coffee reset, hints and narrow layout", async ({ page }) => {
   await click("Показать решение");
   await click("Выполнить");
   await click("Продолжить");
-  await expect(page.getByText("const coffee = 15")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveValue(/^const coffee = 15/);
   await click("Выполнить");
   await click("Продолжить");
   await click("Выполнить");
@@ -547,12 +590,13 @@ test("exact multiline ticket survives both routes and markup stays literal", asy
   page,
 }) => {
   const text = '  «А „Мы“ ты читал?» "да"\n<b>  ';
-  const click = (name: string) =>
-    page.getByRole("button", { name }).first().click();
+  const click = (name: string) => clickButton(page, name);
   await page.goto("./");
   await click("Открыть книгу");
-  await click("Сесть в маршрутку");
-  await page.getByRole("textbox").fill(text);
+  await takeMinibus(page);
+  await page
+    .getByRole("textbox")
+    .fill("kirill.say(" + JSON.stringify(text) + ")");
   await click("Выполнить");
   await click("Оглавление");
   await click("А что, если?");

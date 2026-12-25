@@ -1,6 +1,14 @@
-import { useReducer, useState, useLayoutEffect, useRef } from "react";
+import "./ui/motion.css";
+import { smooth } from "./ui/motion";
+import {
+  useCallback,
+  useReducer,
+  useState,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { createRoot } from "react-dom/client";
-import { type Page } from "./content/book";
+import { pages, type Page } from "./content/book";
 import { conversation } from "./content/chapters/prologue";
 import { bookReducer, initial } from "./engine/bookReducer";
 import { load, save } from "./storage/bookmark";
@@ -15,7 +23,12 @@ import { isVariable } from "./content/chapters/variables";
 const loaded = load();
 type Panel = "Оглавление" | "Справочник" | "В салоне" | "Стереть закладку";
 function App() {
-  const [book, dispatch] = useReducer(bookReducer, loaded.state);
+  const [book, send] = useReducer(bookReducer, loaded.state);
+  const dispatch = useCallback((action: Parameters<typeof bookReducer>[1]) => {
+    if (action.type === "skip" || action.type === "reread")
+      smooth(() => send(action), action.type === "skip" ? "forward" : "page");
+    else send(action);
+  }, []);
   const [mode, setMode] = useState(loaded.mode);
   const [panel, show] = useState<Panel | null>(
     mode === "unknown" ? "Оглавление" : null,
@@ -25,13 +38,23 @@ function App() {
   if (page === "cover") {
     preload(plates.cover.src, { as: "image", fetchPriority: "high" });
     preload(plates.airport.src, { as: "image" });
-  }
+  } else if (page === "airport") preload(plates.bench.src, { as: "image" });
+  else if (page === "bench") preload(plates.cosmo.src, { as: "image" });
+  else if (page === "cosmo") preload(plates.road.src, { as: "image" });
   useLayoutEffect(() => {
     if (page === "cover") return connect(page, () => {});
   }, [page]);
   const go = (page: Page) => {
-    show(null);
-    dispatch({ type: "go", page });
+    const direction =
+      book.page === "cover" || page === "cover" || book.page === page
+        ? "page"
+        : pages[book.page].folio < pages[page].folio
+          ? "forward"
+          : "backward";
+    smooth(() => {
+      show(null);
+      send({ type: "go", page });
+    }, direction);
   };
   useLayoutEffect(() => {
     if (
@@ -51,6 +74,8 @@ function App() {
     if (panel) dialog.current?.showModal();
     else dialog.current?.close();
   }, [panel]);
+  const closePanel = () => smooth(() => show(null), "panel");
+  const confirmReset = () => smooth(() => show("Стереть закладку"), "panel");
   function reset() {
     setMode(save(initial) ? "saved" : "memory");
     dispatch({ type: "reset" });
@@ -67,9 +92,7 @@ function App() {
       {mode === "corrupt" && (
         <div role="status">
           Закладку не удалось прочитать. Изменения останутся в этой вкладке.{" "}
-          <button onClick={() => show("Стереть закладку")}>
-            Начать заново
-          </button>
+          <button onClick={confirmReset}>Начать заново</button>
         </div>
       )}
       {page === "cover" ? (
@@ -78,37 +101,20 @@ function App() {
           style={{ backgroundImage: "url(" + plates.cover.src + ")" }}
         >
           <div>
-            <button
-              onClick={(e) => {
-                e.currentTarget.focus();
-                contents();
-              }}
-            >
-              Оглавление
-            </button>
             <div className={s.chapter}>Книга первая</div>
             <h1 tabIndex={-1}>
-              <span>Йес</span> и некоторые особенности
+              Чрезвычайные
+              <br /> происшествия госпожи <span>Ес</span> и некоторые
+              особенности
               <br /> устройства мироздания
             </h1>
-            <div className={s.dedication}>
-              Для Саши.
-              <br />
-              На случай, если тебе когда-нибудь захочется ещё раз проехать со
-              мной из Еревана в Тбилиси.
-            </div>
           </div>
           <div className={s.coverActions}>
-            {book.resume && (
-              <button className={s.primary} onClick={() => go(book.resume!)}>
-                Продолжить чтение
-              </button>
-            )}
             <button
-              className={book.resume ? "" : s.primary}
-              onClick={() => go("airport")}
+              className={s.primary}
+              onClick={() => go(book.resume ?? "airport")}
             >
-              Открыть книгу
+              {book.resume ? "Продолжить чтение" : "Открыть книгу"}
             </button>
           </div>
         </main>
@@ -131,7 +137,10 @@ function App() {
         className={panel === "Оглавление" ? s.indexDialog : ""}
         ref={dialog}
         aria-label={panel ?? ""}
-        onCancel={() => show(null)}
+        onCancel={(e) => {
+          e.preventDefault();
+          closePanel();
+        }}
       >
         <h2>{panel}</h2>
         {panel === "Оглавление" && (
@@ -148,17 +157,15 @@ function App() {
               Удалить ответы, первую реплику и найденные секреты на этом
               устройстве?
             </p>
-            <button onClick={() => show(null)}>Оставить</button>
-            <button onClick={reset}>Стереть</button>
+            <button onClick={closePanel}>Оставить</button>
+            <button onClick={() => smooth(reset, "page")}>Стереть</button>
           </>
         ) : (
           <div className={s.dialogActions}>
             {panel === "Оглавление" && (
-              <button onClick={() => show("Стереть закладку")}>
-                Стереть закладку
-              </button>
+              <button onClick={confirmReset}>Стереть закладку</button>
             )}
-            <button className={s.primary} onClick={() => show(null)}>
+            <button className={s.primary} onClick={closePanel}>
               {panel === "В салоне" ? "Вернуться в салон" : "Закрыть"}
             </button>
           </div>

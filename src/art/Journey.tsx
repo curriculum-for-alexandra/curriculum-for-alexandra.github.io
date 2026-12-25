@@ -5,22 +5,53 @@ import s from "../ui/Book.module.css";
 export function Journey({
   stage,
   airport = false,
+  status,
 }: {
   stage: Page;
   airport?: boolean;
+  status?: string;
 }) {
   const atGate = stage === "airport";
   const { src, alt, width, height } = atGate
     ? plates.airport
-    : stage === "I03" && airport
-      ? plates.sky
-      : stage === "memory"
-        ? plates.coffee
-        : plates.road;
+    : stage === "bench" || stage === "cosmo"
+      ? plates[stage]
+      : stage === "I03" && airport
+        ? plates.sky
+        : stage === "memory"
+          ? plates.coffee
+          : plates.road;
   return (
     <div className={s.plate}>
-      <img {...{ src, alt, width, height }} />
-      {atGate && (
+      {status ? (
+        <div className={s.terminal}>
+          <img {...{ src, alt, width, height }} />
+          <span aria-hidden="true">FlyOne</span>
+        </div>
+      ) : (
+        <img {...{ src, alt, width, height }} />
+      )}
+      {status && (
+        <table className={s.flightBoard} aria-label="Табло вылетов">
+          <thead>
+            <tr>
+              <th scope="col">Рейс</th>
+              <th scope="col">Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Ереван - Тбилиси</td>
+              <td aria-live="polite" aria-atomic="true">
+                <span key={status} className={s.flightText}>
+                  {status}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      )}
+      {atGate && !status && (
         <label
           htmlFor="refresh-flight"
           className={s.board}
