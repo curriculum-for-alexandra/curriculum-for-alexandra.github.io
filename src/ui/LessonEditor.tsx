@@ -1,3 +1,4 @@
+import type { Environment } from "../world/scene";
 import {
   useRef,
   useLayoutEffect,
@@ -13,6 +14,12 @@ import s from "./Editor.module.css";
 import b from "./Book.module.css";
 
 type Props = ComponentProps<typeof Editor> & {
+  experiment?: {
+    env: Environment;
+    enter: () => void;
+    leave: () => void;
+    check: (source: string) => Evaluation;
+  };
   children: ReactNode;
   state?: SceneState;
   fallback?: string;
@@ -34,6 +41,7 @@ export function LessonEditor({
   error,
   active,
   children,
+  experiment,
   state = {},
   fallback,
   restore,
@@ -76,8 +84,11 @@ export function LessonEditor({
       backup.current = snapshot();
     change(text);
   }
-  const { env, stale } = workshop(page, state, value, fallback);
+  const { env, stale } = experiment
+    ? { env: experiment.env, stale: false }
+    : workshop(page, state, value, fallback);
   function canTransfer() {
+    if (experiment) return false;
     const original = backup.current;
     return separate(
       value,
@@ -92,6 +103,7 @@ export function LessonEditor({
     if (previous) previous.restore();
     backup.current = null;
     setOutput(undefined);
+    experiment?.enter();
     setTrial(copy ? value : "");
   }
   useLayoutEffect(() => {
@@ -107,7 +119,8 @@ export function LessonEditor({
     }
   }, [trying]);
   function check() {
-    if (trial !== null) setOutput(evaluate(trial, env));
+    if (trial !== null)
+      setOutput(experiment ? experiment.check(trial) : evaluate(trial, env));
   }
   return (
     <>
@@ -174,7 +187,14 @@ export function LessonEditor({
             Выполнить
           </button>
           <div>
-            <button onClick={() => setTrial(null)}>К заданию</button>
+            <button
+              onClick={() => {
+                experiment?.leave();
+                setTrial(null);
+              }}
+            >
+              К заданию
+            </button>
           </div>
           {stale && (
             <p>

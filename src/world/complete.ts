@@ -1,3 +1,4 @@
+import { arrayEntry, functionEntry } from "./tonic";
 import { tokenizer, type Token } from "acorn";
 import type { Page } from "../content/book";
 import {
@@ -18,6 +19,8 @@ function visible(source: string, tokens: Token[], env: Environment) {
   let names = new Map(env.names);
   const stack: Map<string, Entry>[] = [];
   let line: Token[] = [];
+  let brackets = 0;
+  const afterBlock: (Entry | undefined)[] = [];
   const text = (t: Token) => source.slice(t.start, t.end);
   function finish() {
     const [first, second] = line;
@@ -33,6 +36,32 @@ function visible(source: string, tokens: Token[], env: Environment) {
     ) {
       const key = text(name);
       if (declaration) names.delete(key);
+      if (line[3]?.type.label === "[" && line.at(-1)?.type.label === "]") {
+        names.set(key, arrayEntry(key));
+        line = [];
+        return;
+      }
+      const rhs = line[3] && names.get(text(line[3]));
+      if (declaration && rhs && rhs.kind === "variable" && line.length === 4) {
+        names.set(key, { ...rhs, name: key });
+        line = [];
+        return;
+      }
+      if (
+        declaration &&
+        rhs?.members?.some((m) => m.name === "length") &&
+        line.length === 7 &&
+        line[4].type.label === "[" &&
+        line[5].type.label === "num" &&
+        line[6].type.label === "]"
+      ) {
+        names.set(key, {
+          ...variable(key, undefined, "Элемент массива"),
+          type: "string",
+        });
+        line = [];
+        return;
+      }
       const code = source.slice(first.start, line.at(-1)!.end);
       const value = draftLocals(
         declaration ? code : "let " + code,
@@ -52,21 +81,43 @@ function visible(source: string, tokens: Token[], env: Environment) {
   for (const token of tokens) {
     const last = line.at(-1);
     if (
+      !brackets &&
+      token.type.label !== "{" &&
       last &&
       /\n/.test(source.slice(last.end, token.start)) &&
       !/[=+*/-]$/.test(text(last))
     )
       finish();
+    if (token.type.label === "[") brackets++;
+    if (token.type.label === "]") brackets--;
     switch (token.type.label) {
-      case "{":
+      case "{": {
+        const header = line.map(text);
+        const fn =
+          header[0] === "function" && header[1]
+            ? functionEntry(header[1])
+            : undefined;
+        const loop =
+          header[0] === "for" && header[2] === "const" && header[4] === "of";
+        afterBlock.push(fn);
         finish();
         stack.push(names);
         names = new Map(names);
+        if (fn && header[3]) names.set(header[3], arrayEntry(header[3]));
+        if (loop)
+          names.set(header[3], {
+            ...variable(header[3], undefined, "Текущий предмет"),
+            type: "string",
+          });
         break;
-      case "}":
+      }
+      case "}": {
         finish();
         names = stack.pop() ?? names;
+        const fn = afterBlock.pop();
+        if (fn) names.set(fn.name, fn);
         break;
+      }
       case ";":
         finish();
         break;
@@ -80,6 +131,10 @@ function visible(source: string, tokens: Token[], env: Environment) {
     line.at(-1)?.type.label !== "="
   )
     finish();
+  const words = line.map(text);
+  if (words[0] === "function" || (words[0] === "for" && words.length < 5))
+    return null;
+  if (words[0] === "for" && words[3]) names.delete(words[3]);
   if (line[0] && ["let", "const"].includes(text(line[0]))) {
     if (!line[1] || line.length === 2) return null;
     names.delete(text(line[1]));
@@ -149,7 +204,22 @@ export function complete(
     const chain: string[] = [];
     while (tokens.at(-1)?.type.label === ".") {
       tokens.pop();
-      const id = tokens.pop();
+      let id = tokens.pop();
+      if (id?.type.label === "]") {
+        const index = tokens.pop();
+        if (index?.type.label !== "num" || tokens.pop()?.type.label !== "[")
+          return null;
+        id = tokens.pop();
+        if (
+          !id ||
+          !names
+            .get(head.slice(id.start, id.end))
+            ?.members?.some((m) => m.name === "length")
+        )
+          return null;
+        entries = strings;
+        break;
+      }
       if (id?.type.label !== "name") return null;
       chain.unshift(head.slice(id.start, id.end));
     }

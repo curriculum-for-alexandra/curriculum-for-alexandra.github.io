@@ -72,7 +72,7 @@ test("page changes and dialogs also work without native transitions", async ({
   await page.getByRole("button", { name: /Оглавление/ }).click();
   await page.getByRole("button", { name: "На три счёта" }).click();
   await expect(page.locator("h1")).toHaveText("На три счёта");
-  await page.getByRole("button", { name: "Поменять местами" }).click();
+  await page.getByRole("textbox").fill("kirill.juggle()\nkirill.stop()");
   await page.getByRole("button", { name: "Выполнить" }).click();
   await expect(page.getByRole("button", { name: "Продолжить" })).toBeVisible();
 });

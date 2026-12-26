@@ -1,5 +1,5 @@
 import type { Environment } from "../world/scene";
-import { useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import { smooth } from "./motion";
 import s from "./Editor.module.css";
 import { useCompletion } from "./Completion";
@@ -7,7 +7,7 @@ import type { Page } from "../content/book";
 
 export function Syntax({ text }: { text: string }) {
   const parts = text.split(
-    /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\b(?:if|else|let|const|typeof|true|false|\d+)\b|[a-zA-Z_$][\w$]*(?=\s*\())/g,
+    /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\b(?:if|else|let|const|typeof|function|for|of|continue|break|true|false|\d+)\b|[a-zA-Z_$][\w$]*(?=\s*\())/g,
   );
   return parts.map((part, i) => {
     if (i % 2 === 0) return part;
@@ -17,7 +17,9 @@ export function Syntax({ text }: { text: string }) {
         ? s.string
         : /^(true|false|\d+)$/.test(part)
           ? s.literal
-          : /^(if|else|let|const|typeof)$/.test(part)
+          : /^(if|else|let|const|typeof|function|for|of|continue|break)$/.test(
+                part,
+              )
             ? s.keyword
             : s.method;
     return (
@@ -52,6 +54,18 @@ export function Editor({
   const own = useRef<HTMLTextAreaElement>(null);
   const field = input ?? own;
   const composing = useRef(false);
+  useLayoutEffect(() => {
+    if (active === undefined || !layer.current || !field.current) return;
+    const row = layer.current.children[active] as HTMLElement | undefined;
+    if (!row) return;
+    const t = field.current;
+    if (
+      row.offsetTop < t.scrollTop ||
+      row.offsetTop + row.offsetHeight > t.scrollTop + t.clientHeight
+    )
+      t.scrollTop = Math.max(0, row.offsetTop - t.clientHeight / 3);
+    layer.current.scrollTop = t.scrollTop;
+  }, [active, field]);
   const first = useRef(true);
   const menu = useCompletion({ value, change, page, env, field, layer });
   return (

@@ -6,7 +6,7 @@ export type Insertion = "text" | "expression" | { reference: string };
 export interface WorldParameter {
   insert?: Insertion;
   name: string;
-  type: ValueType | "object";
+  type: ValueType | "object" | "array";
   description: string;
 }
 export interface WorldMember {

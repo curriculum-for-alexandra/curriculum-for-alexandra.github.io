@@ -1,3 +1,5 @@
+import { tonicIds } from "../src/content/chapters/tonic";
+import { tasks } from "../src/content/book";
 import { test, expect, type Page } from "@playwright/test";
 async function waitForTurn(page: Page) {
   await page.waitForFunction(() => !document.documentElement.dataset.motion);
@@ -80,7 +82,7 @@ test("first reading", async ({ page: original, context }, info) => {
   await expect(
     page.getByText("А теперь кто-нибудь его остановит?"),
   ).toBeVisible();
-  await click("Поменять местами");
+  await page.getByRole("textbox").fill("kirill.juggle()\nkirill.stop()");
   await click("Выполнить");
   await expect(page.getByText("Все три снова в руках")).toBeVisible();
   await click("Продолжить");
@@ -235,6 +237,23 @@ test("first reading", async ({ page: original, context }, info) => {
   await click("А если есть только книга?");
   await choose("Саша читает");
   await click("Продолжить");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const experiment = page.getByRole("textbox");
+  for (const id of tonicIds) {
+    if (id === "T06")
+      await page.getByRole("combobox").selectOption("Останется");
+    if (id !== "T07") await experiment.fill(tasks[id].example);
+    await click("Выполнить");
+    if (id === "T07") {
+      await click("Второй опыт");
+      await experiment.fill(
+        (await experiment.inputValue()) + "conductExperiment(otherItems)",
+      );
+      await click("Выполнить");
+    }
+    await click("Продолжить");
+  }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await click("Прожить эту версию");
   expect(await page.getByText(text, { exact: true }).textContent()).toBe(text);
   await click("Посмотреть другую версию");
@@ -259,12 +278,13 @@ test("first reading", async ({ page: original, context }, info) => {
     await page.evaluate(
       () => JSON.parse(localStorage.getItem("yes-book:book1:v1")!).done,
     ),
-  ).toHaveLength(13);
+  ).toHaveLength(20);
   await click("Перечитать с начала");
   await click("Продолжить чтение");
   await expect(page.getByText("Вылет в 15:00")).toBeVisible();
 });
 test("demo, keyboard, storage, skips and reset", async ({ page }) => {
+  test.slow();
   const click = (name: string) => clickButton(page, name);
   await page.goto("./");
   await click("Открыть книгу");
@@ -287,7 +307,7 @@ test("demo, keyboard, storage, skips and reset", async ({ page }) => {
   await click("Дальше по дороге");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Перейти к главе II");
-  for (let i = 0; i < 7; i++) await click("Пропустить");
+  for (let i = 0; i < 14; i++) await click("Пропустить");
   const read = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("yes-book:book1:v1")!));
   expect((await read()).ticketLine).toBeUndefined();
@@ -303,6 +323,7 @@ test("demo, keyboard, storage, skips and reset", async ({ page }) => {
     "C04",
     "I01",
     "I02",
+    ...tonicIds,
     "I03",
   ]);
   await click("Оглавление");
@@ -372,6 +393,7 @@ test("corrupt bookmark is preserved and unknown scene opens contents", async ({
   await expect(page.getByRole("textbox")).toHaveValue('kirill.say("тест")');
 });
 test("skip all, return to cats and solve with hints", async ({ page }) => {
+  test.slow();
   const click = (name: string) => clickButton(page, name);
   await page.goto("./");
   await click("Открыть книгу");
@@ -381,7 +403,7 @@ test("skip all, return to cats and solve with hints", async ({ page }) => {
   await click("Дальше по дороге");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Перейти к главе II");
-  for (let i = 0; i < 7; i++) await click("Пропустить");
+  for (let i = 0; i < 14; i++) await click("Пропустить");
   await expect(page.getByText(/С Новым годом/)).toBeVisible();
   await expect(
     page.getByRole("img", { name: "Две дольки мандарина" }),
@@ -409,6 +431,7 @@ test("skip all, return to cats and solve with hints", async ({ page }) => {
     "C03",
     "C04",
     "I02",
+    ...tonicIds,
     "I03",
   ]);
 });
@@ -544,7 +567,7 @@ test("memory only flight and letter with no ticket line", async ({ page }) => {
   await click("Дальше по дороге");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Перейти к главе II");
-  for (let i = 0; i < 6; i++) await click("Пропустить");
+  for (let i = 0; i < 13; i++) await click("Пропустить");
   const flight = page.getByRole("textbox");
   await flight.fill((await flight.inputValue()).replace("true", "false"));
   await click("Прожить эту версию");
@@ -577,7 +600,7 @@ test("coffee reset, hints and narrow layout", async ({ page }) => {
   await page.reload();
   await expect(page.getByText("Шу на блюдце · 2")).toBeVisible();
   await page.setViewportSize({ width: 375, height: 720 });
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 13; i++) {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(375);

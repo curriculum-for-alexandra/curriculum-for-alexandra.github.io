@@ -24,6 +24,8 @@ const images = new Set([
   "coffee",
   "brew",
   "room",
+  "tonic",
+  "vanity",
   "ribbon",
   "top",
   "bottom",

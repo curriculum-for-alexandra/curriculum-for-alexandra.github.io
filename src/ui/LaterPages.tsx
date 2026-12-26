@@ -550,7 +550,7 @@ function Sequence({ heading, id, book, dispatch, go, jazz }: Props) {
             </button>
           )}
           {id === "I02" && index === 3 && !result?.ok && (
-            <button onClick={() => go("I03")}>Продолжить</button>
+            <button onClick={() => go(pages[id].next)}>Продолжить</button>
           )}
         </LessonEditor>
       </section>

@@ -1,0 +1,109 @@
+.stage {
+  position: relative;
+  aspect-ratio: 1.5;
+  background: url(./vanity.webp) center/100% 100%;
+  overflow: hidden;
+  isolation: isolate;
+  mask-image: linear-gradient(transparent, #000 5% 92%, transparent);
+  margin: 0 -3% 1%;
+}
+.cat {
+  position: absolute;
+  width: 22%;
+  aspect-ratio: 1/2;
+  background: url(./tonic.webp) left center/300% 100%;
+  transform: translateX(-50%);
+  bottom: 31%;
+  pointer-events: none;
+  filter: drop-shadow(1px 4px 4px #251800a6);
+  transition: left 0.4s ease;
+}
+.cat[data-pose="look"] {
+  background-position: right center;
+}
+.cat[data-pose="push"] {
+  background-position: center;
+  bottom: 27%;
+}
+.item {
+  position: absolute;
+  transform: translateX(-50%);
+  bottom: 33%;
+  padding: 0;
+  min-height: 0;
+  filter: drop-shadow(0 2px 2px #381502);
+  z-index: 1;
+}
+.item svg {
+  display: block;
+  width: 100%;
+}
+.item[data-active="true"],
+button.item:hover {
+  filter: drop-shadow(0 0 6px #ffff8a) drop-shadow(0 0 2px white);
+}
+.item[data-fallen="true"] {
+  transform: translate(-50%, 330%);
+  opacity: 0;
+  animation: fall 1.05s ease-in forwards;
+}
+@keyframes fall {
+  0%,
+  19% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(-50%, 37%) rotate(8deg);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 330%) rotate(115deg);
+  }
+}
+.door {
+  position: absolute;
+  left: 9%;
+  top: 19%;
+  width: 22%;
+  height: 39%;
+  border-radius: 45% 45% 0 0;
+  padding: 0;
+}
+.door:hover,
+.door[aria-pressed="true"] {
+  box-shadow: inset 0 0 24px #ffd072;
+  background: #ffc65350;
+}
+.door span,
+.stage strong {
+  background: #123c39;
+  color: #ffe6b0;
+  border: 1px solid #d1a04c;
+  padding: 3px 7px;
+  font: italic 16px Georgia;
+}
+.stage strong {
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat {
+    transition: none;
+  }
+  .item[data-fallen="true"] {
+    animation: none;
+  }
+}
+.door svg {
+  height: 100%;
+  width: 100%;
+  display: block;
+}

@@ -1,3 +1,5 @@
+import { isTonicPage } from "../content/chapters/tonic";
+import { tonicScene } from "./tonic";
 import { cats } from "../engine/exercises";
 import type { Page } from "../content/book";
 import { kirill, freshKirill } from "./kirill";
@@ -120,6 +122,7 @@ export function scene(
   experiment = false,
   state: SceneState = {},
 ): Environment {
+  if (isTonicPage(page)) return tonicScene(page, experiment);
   const names = new Map<string, Entry>();
   function add(entry: Entry) {
     names.set(entry.name, entry);

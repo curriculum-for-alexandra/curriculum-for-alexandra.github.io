@@ -1,0 +1,125 @@
+.left {
+  margin: 0 6% 0 11%;
+  font-size: clamp(16px, 1.36vw, 20px);
+  line-height: 1.29;
+}
+.left p {
+  margin: 0 0 0.22em;
+}
+.array {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  justify-content: center;
+  align-items: center;
+  margin: 6px auto 10px;
+  border-block: 1px solid #b18650;
+  padding: 6px 0;
+  font:
+    14px/1.5 Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.array span {
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+.array b {
+  color: #91392c;
+}
+.array .lit,
+.array .lit b {
+  background: #16554a;
+  color: #fff0bc;
+}
+.info {
+  color: #74401e;
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+  margin: 5px auto;
+}
+.right {
+  font-size: 17px;
+  line-height: 1.32;
+  padding-bottom: 26px;
+  overflow-wrap: anywhere;
+}
+.right button,
+.left button:not([title]) {
+  min-height: 30px;
+  font-size: 16px;
+  padding: 3px 7px;
+}
+.right .major {
+  padding: 7px 19px;
+  font-size: 18px;
+  margin: 5px auto;
+  min-height: 40px;
+}
+.right pre,
+.right textarea {
+  font:
+    clamp(14px, 1.1vw, 17px)/1.42 Menlo,
+    monospace;
+  max-height: 16.9em;
+  padding: 6px 8px;
+}
+.right code,
+.left code {
+  font:
+    0.9em Menlo,
+    monospace;
+}
+.right select {
+  font: inherit;
+  color: #164939;
+  background: #fff3d9;
+  border: 1px solid #b18650;
+}
+.right small {
+  display: block;
+  font-size: 15px;
+}
+.right aside {
+  margin: 3px auto;
+  font-size: 16px;
+}
+.right .actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+.actions button {
+  margin: 2px 0;
+}
+.caption {
+  font-style: italic;
+  color: #812d22;
+}
+.left {
+  padding-bottom: 42px;
+}
+.left[data-watch="true"] > div:first-child {
+  width: 86%;
+  margin-inline: auto;
+}
+.array b {
+  font: italic 13px Georgia;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  display: inline-block;
+  text-align: center;
+  width: 1.3em;
+  line-height: 1.2;
+}
+.right button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.right pre span:has(> span) {
+  scroll-margin: 8px;
+}

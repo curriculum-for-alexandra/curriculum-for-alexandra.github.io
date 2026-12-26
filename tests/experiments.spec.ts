@@ -38,6 +38,13 @@ test("all editors and isolated runs", async ({ page }) => {
     C04: ["bookOpen", "true"],
     I01: ["cat.name", '"Тоник"'],
     I02: ["kirill.makePun()", "импровизировать"],
+    T01: ["items.length", "2"],
+    T02: ["items[2]", '"Флакон духов"'],
+    T03: ["tonic.lookInnocent()", "невинный вид"],
+    T04: ["alexandra.isWatching", "false"],
+    T05: ["items[2]", '"Кофе"'],
+    T06: ["items.length", "4"],
+    T07: ["otherItems[0]", '"Карандаш"'],
     I03: ["takePlane()", "Самолёт взлетает"],
   };
   for (const id of exercises) {
@@ -46,7 +53,7 @@ test("all editors and isolated runs", async ({ page }) => {
     const source = await field.inputValue();
     await field.focus();
     await expect(field).toHaveAttribute("aria-expanded", "false");
-    await field.fill("");
+    await field.fill(id === "T01" ? source + "\nit" : "");
     await field.press("Control+Space");
     await expect(page.getByRole("listbox")).toBeVisible();
     await field.press("Escape");

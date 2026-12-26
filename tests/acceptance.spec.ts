@@ -51,7 +51,10 @@ test("changing pages during a reaction and resetting preserves unrelated keys", 
   await page.goto("./");
   await page.evaluate(() => localStorage.setItem("unrelated", "kept"));
   await open(page, "P02");
-  await page.getByRole("button", { name: "Поменять местами" }).click();
+  await expect(
+    page.getByRole("button", { name: "Поменять местами" }),
+  ).toHaveCount(0);
+  await page.getByRole("textbox").fill("kirill.juggle()\nkirill.stop()");
   await page.getByRole("button", { name: "Выполнить" }).dblclick();
   await expect(page.locator("h1")).toHaveText(pages.P02.title);
   await page.getByRole("button", { name: "Продолжить" }).click();
@@ -82,6 +85,7 @@ for (const [width, height] of [
   [640, 400],
 ]) {
   test.describe(width + "x" + height, () => {
+    test.setTimeout(90000);
     test.use({
       viewport: { width, height },
       deviceScaleFactor: width === 640 ? 2 : 1,
@@ -206,4 +210,32 @@ test("CosmoScript accepts a typed phrase and rejects incomplete JS", async ({
   ).toBeVisible();
   await expect(page.locator("main pre span span")).not.toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("contents fits desktop windows and keeps its actions visible", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await open(page, "P02");
+  await page.getByRole("button", { name: /Оглавление/ }).click();
+  const dialog = page.getByRole("dialog");
+  for (const height of [857, 800, 540]) {
+    await page.setViewportSize({ width: height === 857 ? 1594 : 1280, height });
+    const close = dialog.getByRole("button", { name: "Закрыть" });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await expect(
+      dialog.getByRole("heading", { name: "Оглавление" }),
+    ).toBeInViewport({ ratio: 1 });
+    if (height >= 800) {
+      for (const entry of await dialog.getByRole("button").all())
+        await expect(entry).toBeInViewport({ ratio: 1 });
+      if (height === 800)
+        await page.screenshot({
+          path: "screenshots/contents-fit-" + info.project.name + ".png",
+        });
+    }
+  }
+  await dialog.getByRole("button", { name: "На обороте" }).click();
+  await expect(page.locator("h1")).toHaveText("На обороте");
 });

@@ -1,3 +1,4 @@
+import { validTonic } from "../engine/tonic/progress";
 import { flightStatuses } from "../content/chapters/prologue";
 import { limits } from "../engine/exercises/sequence";
 import { isVariable, isOption } from "../content/chapters/variables";
@@ -73,6 +74,7 @@ export function load(): { state: Bookmark; mode: Mode } {
   try {
     const b: Bookmark = JSON.parse(raw);
     if (valid(b)) {
+      if (b.tonic !== undefined && !validTonic(b.tonic)) delete b.tonic;
       // Повреждённое исследование не должно стоить всего прогресса.
       if (b.kirill !== undefined && !validKirill(b.kirill)) delete b.kirill;
       if (b.resume === "cover" || (b.resume && !ids.includes(b.resume)))

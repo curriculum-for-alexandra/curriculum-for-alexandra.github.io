@@ -608,8 +608,28 @@ nav {
   }
 }
 .indexDialog {
-  max-height: 93svh;
-  width: min(880px, 95%);
+  max-height: calc(100dvh - 24px);
+  width: min(1020px, 95%);
+  padding: 16px 22px;
+}
+.indexDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.contentsScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.indexDialog .entry {
+  min-height: clamp(25px, 3.75dvh, 38px);
+}
+.indexDialog h2,
+.indexDialog .dialogActions {
+  flex: none;
+}
+.indexDialog h2 {
+  margin-bottom: 6px;
 }
 dialog h2 {
   font-size: 30px;
@@ -1158,4 +1178,25 @@ dialog hr {
   letter-spacing: 0.09em;
   margin: 0.5em auto;
   font-style: italic;
+}
+.book[data-tonic] header,
+.book[data-tonic] .right {
+  margin: 0 15% 0 9%;
+}
+.book[data-tonic] .flower {
+  width: 53%;
+  margin: 0 auto 1%;
+}
+.book[data-tonic] .chapter {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-wrap: balance;
+}
+.book[data-tonic] h1 {
+  font-size: clamp(28px, 2.7vw, 44px);
+  margin: 0.23em 0;
+  line-height: 1.12;
+}
+.book[data-tonic] .ribbon {
+  filter: hue-rotate(165deg) saturate(1.65);
 }

@@ -1,3 +1,5 @@
+import type { Progress, TonicProgress } from "./tonic/progress";
+import type { TonicId } from "../content/chapters/tonic";
 import { flightStatuses } from "../content/chapters/prologue";
 import { isVariable, type VariableId } from "../content/chapters/variables";
 import { pages, type Exercise, type Page } from "../content/book";
@@ -9,6 +11,7 @@ export type Bookmark = {
   resume?: Page;
   flightUpdate?: number;
   spellsOpen?: boolean;
+  tonic?: TonicProgress;
   kirill?: KirillState;
   done: Exercise[];
   skipped: Exercise[];
@@ -32,6 +35,13 @@ export const initial: Bookmark = {
   steps: {},
 };
 type Action =
+  | {
+      type: "tonic";
+      id: TonicId;
+      progress: Progress;
+      ran?: boolean;
+      success?: boolean;
+    }
   | { type: "reread" }
   | { type: "refreshBoard" }
   | { type: "turnCosmo" }
@@ -46,6 +56,17 @@ type Action =
 const add = <T>(list: T[], id: T) => Array.from(new Set([...list, id]));
 export function bookReducer(state: Bookmark, a: Action): Bookmark {
   switch (a.type) {
+    case "tonic":
+      if (state.page !== a.id) return state;
+      return {
+        ...state,
+        tonic: { ...state.tonic, [a.id]: a.progress },
+        glossary: a.ran ? add(state.glossary, a.id) : state.glossary,
+        done: a.success ? add(state.done, a.id) : state.done,
+        skipped: a.success
+          ? state.skipped.filter((id) => id !== a.id)
+          : state.skipped,
+      };
     case "reread":
       return {
         ...state,

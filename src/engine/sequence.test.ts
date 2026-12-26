@@ -3,7 +3,7 @@ import { bookReducer, initial } from "./bookReducer";
 import { brew, evening, choices, share, predict } from "./exercises/sequence";
 import { lamps, bookClosed } from "./exercises/coffee";
 import { pages, exercises, type Page } from "../content/book";
-it("traverses all thirteen tasks and reaches the letter", () => {
+it("traverses all twenty tasks and reaches the letter", () => {
   const visited: Page[] = [];
   const next = (id: Page): Page => pages[id].next;
   let page: Page = "airport";
@@ -12,7 +12,7 @@ it("traverses all thirteen tasks and reaches the letter", () => {
     page = next(page);
   }
   expect(page).toBe("letter");
-  expect(exercises).toHaveLength(13);
+  expect(exercises).toHaveLength(20);
   expect(visited).toEqual(expect.arrayContaining(exercises));
 });
 it("preserves first serving when trying another operator", () => {

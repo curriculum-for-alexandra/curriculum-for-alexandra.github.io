@@ -30,14 +30,16 @@ export function Contents({ book, go }: Props) {
     );
   }
   return (
-    <div className={s.contents}>
-      {entry("cover")}
-      {chapters.map((chapter) => (
-        <section key={chapter.title}>
-          <h3>{chapter.title}</h3>
-          {chapter.pages.map(entry)}
-        </section>
-      ))}
+    <div className={s.contentsScroll}>
+      <div className={s.contents}>
+        {entry("cover")}
+        {chapters.map((chapter) => (
+          <section key={chapter.title}>
+            <h3>{chapter.title}</h3>
+            {chapter.pages.map(entry)}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

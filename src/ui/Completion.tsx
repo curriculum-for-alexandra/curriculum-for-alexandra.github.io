@@ -42,8 +42,9 @@ function caretRect(layer: HTMLElement, caret: number) {
     ) {
       const range = document.createRange();
       range.setStart(node, Math.max(0, left - 1));
-      range.setEnd(node, left);
-      return range.getBoundingClientRect();
+      range.setEnd(node, left || 1);
+      const rect = range.getBoundingClientRect();
+      return left ? rect : new DOMRect(rect.left, rect.top, 0, rect.height);
     }
     left -= length;
   }
@@ -126,6 +127,11 @@ export function useCompletion({
       menu.style.left = Math.max(8, x) + "px";
       menu.style.top = Math.max(8, y) + "px";
     }
+    const input = field.current!;
+    // WebKit can delay scrolling to the last line until after selectionchange.
+    if (open.caret === value.length && input.scrollHeight > input.clientHeight)
+      input.scrollTop = input.scrollHeight;
+    layer.current!.scrollTop = input.scrollTop;
     place();
     // The paper may be rescaled after the editor changes height.
     const observer = new ResizeObserver(place);
@@ -149,7 +155,11 @@ export function useCompletion({
       place();
       const at = caretRect(layer.current!, open!.caret);
       const bounds = field.current!.getBoundingClientRect();
-      if (at.bottom < bounds.top || at.top > bounds.bottom) setOpen(undefined);
+      if (
+        e.target === field.current &&
+        (at.bottom < bounds.top || at.top > bounds.bottom)
+      )
+        setOpen(undefined);
     };
     document.addEventListener("selectionchange", moved);
     addEventListener("scroll", scroll, true);

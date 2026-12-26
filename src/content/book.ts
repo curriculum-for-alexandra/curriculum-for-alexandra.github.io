@@ -1,11 +1,33 @@
+import { tonicIds, tonicTasks, tonicStories } from "./chapters/tonic";
+import { loopScenes } from "./chapters/tonicLoops";
 import { laterStories, laterTasks } from "./chapters/finale";
 import {
   tasks as otherTasks,
   stories as otherStories,
 } from "./chapters/prologue";
 import { variableStories, variableTasks } from "./chapters/variables";
-export const tasks = { ...laterTasks, ...otherTasks, ...variableTasks };
-export const stories = { ...laterStories, ...otherStories, ...variableStories };
+export const tasks = {
+  ...laterTasks,
+  ...otherTasks,
+  ...variableTasks,
+  ...tonicTasks,
+  ...loopScenes,
+  T07: {
+    ...loopScenes.T07,
+    example: loopScenes.T07.starter + loopScenes.T07.example,
+  },
+};
+export const stories = {
+  ...laterStories,
+  ...otherStories,
+  ...variableStories,
+  ...tonicStories,
+  T03: loopScenes.T03.before,
+  T04: loopScenes.T04.before,
+  T05: loopScenes.T05.before,
+  T06: loopScenes.T06.before,
+  T07: loopScenes.T07.before,
+};
 export type Exercise = keyof typeof tasks;
 export const exercises = Object.keys(tasks) as Exercise[];
 export const pages = {
@@ -29,10 +51,17 @@ export const pages = {
   C02: { title: "Прошу", next: "C03", folio: 26 },
   C03: { title: "Проверка показаний", next: "C04", folio: 28 },
   C04: { title: "Условия для чтения", next: "I01", folio: 30 },
-  I02: { title: "Порядок на вечер", next: "I03", folio: 34 },
-  I03: { title: "А что, если?", next: "letter", folio: 36 },
   I01: { title: "Вопрос о тождестве", next: "I02", folio: 32 },
-  letter: { title: "На обороте", next: "cover", folio: 38 },
+  I02: { title: "Порядок на вечер", next: "T01", folio: 34 },
+  T01: { title: "Опись имущества", next: "T02", folio: 36 },
+  T02: { title: "Нулевое кольцо", next: "T03", folio: 38 },
+  T03: { title: "Методичность", next: "T04", folio: 40 },
+  T04: { title: "Эффект наблюдателя", next: "T05", folio: 42 },
+  T05: { title: "Исключение из правила", next: "T06", folio: 44 },
+  T06: { title: "Предел терпения", next: "T07", folio: 46 },
+  T07: { title: "Научный метод", next: "I03", folio: 48 },
+  I03: { title: "А что, если?", next: "letter", folio: 50 },
+  letter: { title: "На обороте", next: "cover", folio: 52 },
 } as const;
 export type Page = keyof typeof pages;
 export const ids = Object.keys(pages) as Page[];
@@ -46,6 +75,11 @@ export const chapters = [
     title: "Глава II · Кофе, шу и прочие основания для счастья",
     pages: ["memory", "C01", "C02", "C03", "C04"],
   },
-  { title: "Глава III · Мы", pages: ["I01", "I02", "I03"] },
+  { title: "Глава III · Мы", pages: ["I01", "I02"] },
+  {
+    title: "Глава IV · О природе вещей и причинах их падения",
+    pages: [...tonicIds],
+  },
+  { title: "Развилка", pages: ["I03"] },
   { title: "Эпилог", pages: ["letter"] },
 ] satisfies { title: string; pages: Page[] }[];

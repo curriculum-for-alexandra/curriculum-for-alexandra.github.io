@@ -9,6 +9,8 @@ import { runVariable } from "../engine/exercises/variables";
 import { Syntax } from "./Editor";
 import { FirstWord } from "./FirstWord";
 import { Note } from "./Note";
+import { TonicSpread } from "./TonicSpread";
+import { isTonicPage } from "../content/chapters/tonic";
 import { catCode, variableCode, juggling, inspect } from "../engine/code";
 import { Types, Ticket } from "./Variables";
 import { RunControls } from "./RunControls";
@@ -235,6 +237,7 @@ export function Spread({
         ref={paper}
         className={s.book}
         data-folio={folio}
+        data-tonic={isTonicPage(page) || undefined}
         data-cosmo={page === "cosmo"}
         data-airport={page === "airport"}
       >
@@ -258,7 +261,16 @@ export function Spread({
             Справочник&#x3000;›
           </button>
         </nav>
-        {page === "P01" ? (
+        {isTonicPage(page) ? (
+          <TonicSpread
+            key={page}
+            heading={heading}
+            id={page}
+            book={book}
+            dispatch={dispatch}
+            go={go}
+          />
+        ) : page === "P01" ? (
           <FirstWord
             heading={heading}
             book={book}
@@ -421,17 +433,6 @@ export function Spread({
                           : undefined
                       }
                     >
-                      {page === "P02" && (
-                        <button
-                          onClick={() =>
-                            smooth(() =>
-                              edit(code.split("\n").reverse().join("\n")),
-                            )
-                          }
-                        >
-                          Поменять местами
-                        </button>
-                      )}
                       <Rule />
                       {currentResult?.items && (
                         <Types items={currentResult.items} />
