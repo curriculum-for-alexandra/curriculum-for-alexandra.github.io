@@ -1,4 +1,5 @@
-import { Editor } from "./Editor";
+import { LessonEditor } from "./LessonEditor";
+
 import {
   inspect,
   flightCode,
@@ -155,7 +156,14 @@ function Flight({ heading, book, dispatch, go }: Props) {
         <div className={s.prompt}>{laterTasks.I03.prompt}</div>
         <small>flightCancelled означает „рейс отменён“</small>
         <Rule />
-        <Editor
+        <LessonEditor
+          page="I03"
+          state={{ flight: selected }}
+          restore={() => {
+            setSource(source);
+            setEdited(edited);
+            setError(error);
+          }}
           value={source}
           change={(text) => {
             setSource(text);
@@ -171,61 +179,68 @@ function Flight({ heading, book, dispatch, go }: Props) {
           error={error}
           run={launch}
           active={!edited && last !== null ? (last ? 3 : 5) : undefined}
-        />
-        <Rule />
-        {pending && <p role="status">Выбор изменён. История пока прежняя</p>}
-        <button className={f.return} onClick={() => smooth(() => select(true))}>
-          Вернуть пример
-        </button>
-        {last !== null && (
+        >
+          <Rule />
+          {pending && <p role="status">Выбор изменён. История пока прежняя</p>}
           <button
             className={f.return}
-            onClick={() => smooth(() => select(!last))}
+            onClick={() => smooth(() => select(true))}
           >
-            Посмотреть другую версию
+            Вернуть пример
           </button>
-        )}
-        {last === null || pending ? (
-          <button className={s.primary} onClick={() => smooth(launch, "page")}>
-            Прожить эту версию
-          </button>
-        ) : null}
-        {last !== null && (
-          <button
-            className={pending ? "" : s.primary}
-            onClick={() => go("letter")}
-          >
-            Открыть письмо
-          </button>
-        )}
-        <div className={s.secondary}>
-          <button onClick={() => smooth(() => setHint((h) => (h + 1) % 4))}>
-            {
-              ["Подсказка", "Ещё подсказка", "Показать оба пути", "Скрыть"][
-                hint
-              ]
-            }
-          </button>
-          <span>·</span>
-          <button onClick={() => dispatch({ type: "skip", id: "I03" })}>
-            Пропустить
-          </button>
-        </div>
-        {hint > 0 && (
-          <aside>
-            <Paragraphs lines={laterTasks.I03.hints.slice(0, hint)} />
-            {hint === 3 && (
-              <>
-                <button onClick={() => smooth(() => select(true))}>
-                  По дороге
-                </button>
-                <button onClick={() => smooth(() => select(false))}>
-                  По воздуху
-                </button>
-              </>
-            )}
-          </aside>
-        )}
+          {last !== null && (
+            <button
+              className={f.return}
+              onClick={() => smooth(() => select(!last))}
+            >
+              Посмотреть другую версию
+            </button>
+          )}
+          {last === null || pending ? (
+            <button
+              className={s.primary}
+              onClick={() => smooth(launch, "page")}
+            >
+              Прожить эту версию
+            </button>
+          ) : null}
+          {last !== null && (
+            <button
+              className={pending ? "" : s.primary}
+              onClick={() => go("letter")}
+            >
+              Открыть письмо
+            </button>
+          )}
+          <div className={s.secondary}>
+            <button onClick={() => smooth(() => setHint((h) => (h + 1) % 4))}>
+              {
+                ["Подсказка", "Ещё подсказка", "Показать оба пути", "Скрыть"][
+                  hint
+                ]
+              }
+            </button>
+            <span>·</span>
+            <button onClick={() => dispatch({ type: "skip", id: "I03" })}>
+              Пропустить
+            </button>
+          </div>
+          {hint > 0 && (
+            <aside>
+              <Paragraphs lines={laterTasks.I03.hints.slice(0, hint)} />
+              {hint === 3 && (
+                <>
+                  <button onClick={() => smooth(() => select(true))}>
+                    По дороге
+                  </button>
+                  <button onClick={() => smooth(() => select(false))}>
+                    По воздуху
+                  </button>
+                </>
+              )}
+            </aside>
+          )}
+        </LessonEditor>
       </section>
     </Sheets>
   );
@@ -443,7 +458,23 @@ function Sequence({ heading, id, book, dispatch, go, jazz }: Props) {
       <section className={s.right + " " + f.actions}>
         <div className={s.prompt}>{stepPrompt}</div>
         <Rule />
-        <Editor
+        <LessonEditor
+          page={id}
+          state={{
+            mass,
+            count,
+            coffee: true,
+            open: bookOpen,
+            book: hasBook,
+            music: hasMusic,
+          }}
+          restore={() => {
+            setSource(source);
+            setError(error);
+            setBonus(bonus);
+            setResult(result);
+            setHelp(help);
+          }}
           value={source}
           error={error}
           run={run}
@@ -455,72 +486,73 @@ function Sequence({ heading, id, book, dispatch, go, jazz }: Props) {
           active={
             result?.branch !== undefined ? 3 + result.branch * 2 : undefined
           }
-        />
-        <Rule />
-        {(id === "C03" || id === "I02") && (
-          <div className={f.forecast}>
-            <Pick
-              label="Прогноз"
-              options={["", ...(id === "C03" ? ["true", "false"] : choices)]}
-              value={guess}
-              change={(v) => {
-                clear();
-                setGuess(v);
-              }}
-            />
-          </div>
-        )}
-        {help && (
-          <p>
-            {count === 2
-              ? "Выполни shu -= 1 два раза."
-              : count
-                ? "Выполни shu -= 1 ещё раз."
-                : "На блюдце уже нет шу."}
-          </p>
-        )}
-        <RunControls
-          id={id}
-          result={result}
-          nextStep={nextStep}
-          run={run}
-          disabled={needsGuess}
-          skip={() => dispatch({ type: "skip", id })}
-          advance={advance}
-          preset={preset}
-        />
-        {id === "C04" && result?.ok && (
-          <>
-            <button onClick={() => smooth(() => setBonus((v) => !v))}>
-              А если наоборот?
+        >
+          <Rule />
+          {(id === "C03" || id === "I02") && (
+            <div className={f.forecast}>
+              <Pick
+                label="Прогноз"
+                options={["", ...(id === "C03" ? ["true", "false"] : choices)]}
+                value={guess}
+                change={(v) => {
+                  clear();
+                  setGuess(v);
+                }}
+              />
+            </div>
+          )}
+          {help && (
+            <p>
+              {count === 2
+                ? "Выполни shu -= 1 два раза."
+                : count
+                  ? "Выполни shu -= 1 ещё раз."
+                  : "На блюдце уже нет шу."}
+            </p>
+          )}
+          <RunControls
+            id={id}
+            result={result}
+            nextStep={nextStep}
+            run={run}
+            disabled={needsGuess}
+            skip={() => dispatch({ type: "skip", id })}
+            advance={advance}
+            preset={preset}
+          />
+          {id === "C04" && result?.ok && (
+            <>
+              <button onClick={() => smooth(() => setBonus((v) => !v))}>
+                А если наоборот?
+              </button>
+              {bonus && (
+                <div>
+                  <button onClick={() => smooth(() => setBookOpen((v) => !v))}>
+                    {bookOpen ? "Книга открыта" : "Книга закрыта"}
+                  </button>
+                  <code>!bookOpen → {String(bookClosed(bookOpen))}</code>
+                </div>
+              )}
+            </>
+          )}
+          {id === "I02" && result?.ok && index === 2 && (
+            <button
+              onClick={() =>
+                smooth(() => {
+                  clear();
+                  setGuess("");
+                  setIndex(3);
+                  setSource(eveningCode(3));
+                })
+              }
+            >
+              А если есть только книга?
             </button>
-            {bonus && (
-              <div>
-                <button onClick={() => smooth(() => setBookOpen((v) => !v))}>
-                  {bookOpen ? "Книга открыта" : "Книга закрыта"}
-                </button>
-                <code>!bookOpen → {String(bookClosed(bookOpen))}</code>
-              </div>
-            )}
-          </>
-        )}
-        {id === "I02" && result?.ok && index === 2 && (
-          <button
-            onClick={() =>
-              smooth(() => {
-                clear();
-                setGuess("");
-                setIndex(3);
-                setSource(eveningCode(3));
-              })
-            }
-          >
-            А если есть только книга?
-          </button>
-        )}
-        {id === "I02" && index === 3 && !result?.ok && (
-          <button onClick={() => go("I03")}>Продолжить</button>
-        )}
+          )}
+          {id === "I02" && index === 3 && !result?.ok && (
+            <button onClick={() => go("I03")}>Продолжить</button>
+          )}
+        </LessonEditor>
       </section>
     </Sheets>
   );

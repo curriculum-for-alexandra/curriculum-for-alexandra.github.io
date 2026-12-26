@@ -71,9 +71,9 @@ test("keyboard finds, reduced motion, replay and storage", async ({
   );
   await button("Продолжить чтение").click();
   await button("Отправиться искать маршрутку").press("Enter");
-  await expect(page.locator("h1")).toHaveText("Свободное место");
+  await expect(page.locator("h1")).toHaveText("Непредусмотренный багаж");
   await page.reload();
-  await expect(page.getByText("Сядь у окна.")).toBeVisible();
+  await expect(page.getByText("Я всегда на нужной странице")).toBeVisible();
   await shot("bench");
   await button("Открыть найденную книгу").press("Enter");
   await expect(page.locator("h1")).toHaveText("CosmoScript");
@@ -87,6 +87,7 @@ test("keyboard finds, reduced motion, replay and storage", async ({
   await expect(page.locator("main code")).toHaveCount(3);
   await shot("spells");
   await button("Сесть в маршрутку").press("Enter");
+  await button("Заглянуть в книгу").press("Enter");
   await expect(page.getByRole("textbox")).toBeVisible();
   await button("Оглавление").press("Enter");
   await button("Обложка").click();

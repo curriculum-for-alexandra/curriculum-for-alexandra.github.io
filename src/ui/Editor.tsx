@@ -1,6 +1,9 @@
-import { useRef } from "react";
+import type { Environment } from "../world/scene";
+import { useRef, type RefObject } from "react";
 import { smooth } from "./motion";
 import s from "./Editor.module.css";
+import { useCompletion } from "./Completion";
+import type { Page } from "../content/book";
 
 export function Syntax({ text }: { text: string }) {
   const parts = text.split(
@@ -29,12 +32,28 @@ type Props = {
   change: (text: string) => void;
   run: () => void;
   error?: string;
-  speech?: boolean;
   active?: number;
+  /** Включает автодополнение для объектов этой страницы. */
+  page: Page;
+  env?: Environment;
+  input?: RefObject<HTMLTextAreaElement | null>;
 };
-export function Editor({ value, change, run, error, speech, active }: Props) {
+export function Editor({
+  value,
+  change,
+  run,
+  error,
+  active,
+  page,
+  env,
+  input,
+}: Props) {
   const layer = useRef<HTMLPreElement>(null);
+  const own = useRef<HTMLTextAreaElement>(null);
+  const field = input ?? own;
+  const composing = useRef(false);
   const first = useRef(true);
+  const menu = useCompletion({ value, change, page, env, field, layer });
   return (
     <>
       <div className={s.editor}>
@@ -47,9 +66,7 @@ export function Editor({ value, change, run, error, speech, active }: Props) {
           ))}
         </pre>
         <textarea
-          aria-label={
-            speech ? "Код CosmoScript — реплика Кирилла" : "Код CosmoScript"
-          }
+          aria-label="Код CosmoScript"
           spellCheck={false}
           autoCorrect="off"
           autoCapitalize="off"
@@ -60,30 +77,48 @@ export function Editor({ value, change, run, error, speech, active }: Props) {
             if (layer.current)
               layer.current.scrollTop = e.currentTarget.scrollTop;
           }}
+          ref={field}
+          {...menu.attributes}
           onClick={(e) => {
+            menu.close();
+            // Первое касание ставит курсор после имени объекта.
+            const at = e.currentTarget.selectionStart;
             if (
-              speech &&
+              page === "P01" &&
               first.current &&
-              value === 'kirill.say("")' &&
-              e.currentTarget.selectionStart === e.currentTarget.selectionEnd
+              value === "kirill" &&
+              at === e.currentTarget.selectionEnd
             )
-              e.currentTarget.setSelectionRange(
-                value.length - 2,
-                value.length - 2,
-              );
+              e.currentTarget.setSelectionRange(value.length, value.length);
             first.current = false;
           }}
-          onChange={(e) => change(e.target.value)}
+          onBlur={menu.close}
+          onCompositionStart={() => {
+            composing.current = true;
+            menu.close();
+          }}
+          onCompositionEnd={() => {
+            composing.current = false;
+          }}
+          onChange={(e) => {
+            change(e.target.value);
+            if (!composing.current)
+              menu.update(e.target.value, e.target.selectionStart);
+          }}
           onKeyDown={(e) => {
+            if (composing.current || e.nativeEvent.isComposing || menu.key(e))
+              return;
             if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
               e.preventDefault();
+              menu.close();
               smooth(run);
             }
           }}
         />
       </div>
+      {menu.list}
       {error && (
-        <p className={s.error} role="alert">
+        <p className={page === "P01" ? s.gentle : s.error} role="alert">
           {error}
         </p>
       )}

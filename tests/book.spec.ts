@@ -15,6 +15,7 @@ async function takeMinibus(page: Page) {
   await clickButton(page, "Открыть найденную книгу");
   await clickButton(page, "Перелистнуть страницу");
   await clickButton(page, "Сесть в маршрутку");
+  await clickButton(page, "Заглянуть в книгу");
 }
 
 test("first reading", async ({ page: original, context }, info) => {
@@ -84,7 +85,7 @@ test("first reading", async ({ page: original, context }, info) => {
   await expect(page.getByText("Все три снова в руках")).toBeVisible();
   await click("Продолжить");
   expect(await page.getByText(text, { exact: true }).textContent()).toBe(text);
-  await click("Перейти к главе I");
+  await click("Дальше по дороге");
   const choose = async (value: string) => {
     const input = page.getByRole("textbox");
     if (await page.getByRole("combobox").count())
@@ -269,24 +270,21 @@ test("demo, keyboard, storage, skips and reset", async ({ page }) => {
   await click("Открыть книгу");
   await takeMinibus(page);
   const input = page.getByRole("textbox");
-  await expect(input).toHaveValue('kirill.say("")');
-  await input.fill('kirill.say("Привет!")');
-  await click("Выполнить");
-  await expect(page.getByText(/А теперь подскажи/)).toBeVisible();
+  await expect(input).toHaveValue("kirill");
   await input.fill('kirill.say("   ")');
   await click("Выполнить");
-  await expect(page.getByText(/Пауза вышла/)).toBeVisible();
+  await expect(page.getByText(/выразительно промолчал/)).toBeVisible();
   await click("Подсказка");
   await click("Ещё подсказка");
   await click("Показать решение");
-  await expect(input).toHaveValue('kirill.say("Ты любишь Параджанова?")');
+  await expect(input).toHaveValue('kirill.say("Привет!")');
   await click("Выполнить");
   await click("Справочник");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /Справочник/ })).toBeFocused();
+  await click("Продолжить");
   await click("Пропустить");
-  await click("Пропустить");
-  await click("Перейти к главе I");
+  await click("Дальше по дороге");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Перейти к главе II");
   for (let i = 0; i < 7; i++) await click("Пропустить");
@@ -380,7 +378,7 @@ test("skip all, return to cats and solve with hints", async ({ page }) => {
   await takeMinibus(page);
   await click("Пропустить");
   await click("Пропустить");
-  await click("Перейти к главе I");
+  await click("Дальше по дороге");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Перейти к главе II");
   for (let i = 0; i < 7; i++) await click("Пропустить");
@@ -508,6 +506,7 @@ test("book emblem, saved demonstration and glossary return", async ({
   await click("Открыть книгу");
   await click("Оглавление");
   await click("Право первого слова");
+  await click("Заглянуть в книгу");
   await click("Подсказка");
   await click("Ещё подсказка");
   await click("Показать решение");
@@ -521,7 +520,7 @@ test("book emblem, saved demonstration and glossary return", async ({
   await expect(
     page.getByRole("heading", { name: "Право первого слова" }),
   ).toBeFocused();
-  await click("Ещё раз");
+  await click("Выполнить");
   expect(
     await page.evaluate(
       () => JSON.parse(localStorage.getItem("yes-book:book1:v1")!).ticketLine,
@@ -542,7 +541,7 @@ test("memory only flight and letter with no ticket line", async ({ page }) => {
   await click("Открыть книгу");
   await takeMinibus(page);
   for (let i = 0; i < 2; i++) await click("Пропустить");
-  await click("Перейти к главе I");
+  await click("Дальше по дороге");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Перейти к главе II");
   for (let i = 0; i < 6; i++) await click("Пропустить");

@@ -1,3 +1,4 @@
+import { LessonEditor } from "./LessonEditor";
 import { Sheets } from "./Sheets";
 import { useSpreadFit } from "./fit";
 import { smooth } from "./motion";
@@ -5,14 +6,10 @@ import { BookMark } from "../art/Stops";
 import { connect, type Gesture } from "../bridge/console";
 import { isVariable, variableTasks } from "../content/chapters/variables";
 import { runVariable } from "../engine/exercises/variables";
-import { Editor, Syntax } from "./Editor";
-import {
-  catCode,
-  speechCode,
-  variableCode,
-  juggling,
-  inspect,
-} from "../engine/code";
+import { Syntax } from "./Editor";
+import { FirstWord } from "./FirstWord";
+import { Note } from "./Note";
+import { catCode, variableCode, juggling, inspect } from "../engine/code";
 import { Types, Ticket } from "./Variables";
 import { RunControls } from "./RunControls";
 import { useState, useLayoutEffect, useEffect, type Dispatch } from "react";
@@ -20,19 +17,17 @@ import {
   tasks,
   stories,
   pages,
+  chapters,
   type Page,
   type Exercise,
 } from "../content/book";
 import {
   sample,
-  solution,
-  reply,
   flightStatuses,
   spellsStory,
 } from "../content/chapters/prologue";
 import type { bookReducer } from "../engine/bookReducer";
 import {
-  say,
   juggle,
   greet,
   cats,
@@ -111,26 +106,20 @@ export function Spread({
   const { title, next, folio } = pages[page];
   const variable = isVariable(page) ? page : null;
   const id: Exercise | null =
-    page === "P01" || page === "P02" || page === "I01" ? page : variable;
+    page === "P02" || page === "I01" ? page : variable;
   const [replay, setReplay] = useState(0);
   const [gesture, setGesture] = useState<Gesture>();
-  const [demo, setDemo] = useState(page === "P01" && completed && !ticket);
   const [error, setError] = useState("");
   function example(solved: boolean) {
     if (variable) {
       const task = variableTasks[variable];
       return variableCode(variable, solved ? task.solution : task.options[0]);
     }
-    if (page === "P01") return speechCode(solved ? solution : "");
     if (page === "P02") return solved ? juggling : tasks.P02.example;
     return solved ? tasks.I01.example : catCode("Тоник", "Джин");
   }
   const [code, setCode] = useState(() =>
-    variable && saved
-      ? variableCode(variable, saved)
-      : page === "P01" && ticket
-        ? speechCode(ticket)
-        : example(completed),
+    variable && saved ? variableCode(variable, saved) : example(completed),
   );
   const [dirty, setDirty] = useState(false);
   const [result, setResult] = useState<Result | undefined>(() => {
@@ -138,7 +127,6 @@ export function Spread({
     if (!completed) return;
     if (page === "P02") return juggle(["juggle", "stop"]);
     if (page === "I01") return greet([...cats]);
-    if (page === "P01") return say(ticket ?? solution, demo);
   });
   const currentResult = dirty ? undefined : result;
   const [playing, play] = useState(false);
@@ -149,28 +137,18 @@ export function Spread({
     const timer = setTimeout(() => smooth(() => play(false)), 850);
     return () => clearTimeout(timer);
   }, [playing]);
-  useLayoutEffect(
-    () =>
-      connect(page, (action) => {
-        if (action.kind === "say") {
-          const value = say(action.text, false);
-          setCode(speechCode(action.text));
-          setError("");
-          setDirty(false);
-          setDemo(false);
-          setResult(value);
-          dispatch({ type: "run", id: "P01", result: value });
-        } else {
-          play(false);
-          setGesture(action);
-        }
-      }),
-    [page, dispatch],
-  );
+  useLayoutEffect(() => {
+    // Разворот P01 подключает консоль сам: ему нужно состояние Кирилла.
+    if (page === "P01") return;
+    return connect(page, (action) => {
+      if (action.kind === "say") return;
+      play(false);
+      setGesture(action);
+    });
+  }, [page]);
   function edit(text: string) {
     setCode(text);
     setDirty(true);
-    setDemo(false);
     setError("");
     setGesture(undefined);
     play(false);
@@ -178,7 +156,6 @@ export function Spread({
   }
   function preset(solved: boolean) {
     edit(example(solved));
-    setDemo(solved);
     setResult(undefined);
   }
   function run() {
@@ -197,12 +174,6 @@ export function Spread({
             ".",
         );
       value = runVariable(variable, option);
-    } else if (id === "P01") {
-      if (check.text === undefined)
-        return setError(
-          'Напиши kirill.say("Твоя реплика") и оставь только эту команду.',
-        );
-      value = say(check.text, demo);
     } else if (id === "P02") {
       if (check.matches(juggling)) value = juggle(["juggle", "stop"]);
       else if (check.matches(tasks.P02.example))
@@ -241,15 +212,9 @@ export function Spread({
     <header>
       <div className={s.flower} />
       <div className={s.chapter} data-variable={!!variable}>
-        {variable
-          ? "Глава I　•　Некоторые свойства Кирилла"
-          : page === "memory" || page.startsWith("C")
-            ? "Глава II　•　Кофе, шу и прочие основания для счастья"
-            : page.startsWith("I")
-              ? "Глава III　•　Мы"
-              : page === "letter"
-                ? "Эпилог"
-                : "Пролог"}
+        {chapters
+          .find((c) => (c.pages as Page[]).includes(page))
+          ?.title.replace(" · ", "　•　") ?? "Эпилог"}
       </div>
       <h1 tabIndex={-1}>{title}</h1>
       {page === "airport" && (
@@ -293,7 +258,15 @@ export function Spread({
             Справочник&#x3000;›
           </button>
         </nav>
-        {isLater(page) ? (
+        {page === "P01" ? (
+          <FirstWord
+            heading={heading}
+            book={book}
+            dispatch={dispatch}
+            go={go}
+            listen={listen}
+          />
+        ) : isLater(page) ? (
           <LaterPages
             heading={heading}
             book={book}
@@ -369,20 +342,11 @@ export function Spread({
                     </p>
                   )}
 
-                  {page === "P01" && result?.ok && (
-                    <p>
-                      Александра вписала в CosmoScript несколько слов. Кирилл
-                      тут же произнёс их вслух.
-                    </p>
-                  )}
-                  {(page === "P01" || variable) && result?.speech && (
+                  {variable && result?.speech && (
                     <div className={s.speech}>{result.speech}</div>
                   )}
                   {variable && result && <Paragraphs lines={result.messages} />}
-                  {page === "P01" && result && (
-                    <Paragraphs lines={result.ok ? reply : result.messages} />
-                  )}
-                  {!variable && !gesture && id && id !== "P01" && result && (
+                  {!variable && !gesture && id && result && (
                     <div className={s.feedback}>
                       <Paragraphs
                         lines={result.messages.slice(0, playing ? 1 : 2)}
@@ -404,16 +368,6 @@ export function Spread({
                         : stories[page]
                     }
                   />
-                )}
-                {page === "P01" && result && (
-                  <button
-                    onClick={(e) => {
-                      e.currentTarget.focus();
-                      listen();
-                    }}
-                  >
-                    Послушать, о чём они говорили
-                  </button>
                 )}
               </div>
               {page === "airport" && (
@@ -441,12 +395,21 @@ export function Spread({
                   <>
                     <div className={s.prompt}>{tasks[id].prompt}</div>
                     <Rule />
-                    {page === "P01" && (
-                      <div className={s.inscription}>CosmoScript</div>
-                    )}
-                    <Editor
+                    <LessonEditor
+                      page={page}
+                      fallback={
+                        variable && saved
+                          ? variableCode(variable, saved)
+                          : undefined
+                      }
+                      restore={() => {
+                        setCode(code);
+                        setDirty(dirty);
+                        setError(error);
+                        setResult(result);
+                        setGesture(gesture);
+                      }}
                       value={code}
-                      speech={page === "P01"}
                       change={edit}
                       run={run}
                       error={error}
@@ -457,47 +420,35 @@ export function Spread({
                             : 1
                           : undefined
                       }
-                    />
-                    {page === "P02" && (
-                      <button
-                        onClick={() =>
-                          smooth(() =>
-                            edit(code.split("\n").reverse().join("\n")),
-                          )
-                        }
-                      >
-                        Поменять местами
-                      </button>
-                    )}
-                    <Rule />
-                    {currentResult?.items && (
-                      <Types items={currentResult.items} />
-                    )}
-                    <RunControls
-                      id={id}
-                      result={currentResult}
-                      run={run}
-                      skip={() => dispatch({ type: "skip", id })}
-                      advance={advance}
-                      preset={preset}
-                    />
-                    {page === "P01" && (
-                      <small>
-                        Кирилл произнесёт то, что ты напишешь в кавычках.
-                      </small>
-                    )}
+                    >
+                      {page === "P02" && (
+                        <button
+                          onClick={() =>
+                            smooth(() =>
+                              edit(code.split("\n").reverse().join("\n")),
+                            )
+                          }
+                        >
+                          Поменять местами
+                        </button>
+                      )}
+                      <Rule />
+                      {currentResult?.items && (
+                        <Types items={currentResult.items} />
+                      )}
+                      <RunControls
+                        id={id}
+                        result={currentResult}
+                        run={run}
+                        skip={() => dispatch({ type: "skip", id })}
+                        advance={advance}
+                        preset={preset}
+                      />
+                    </LessonEditor>
                   </>
                 ) : page === "bench" ? (
                   <div className={s.discovery}>
-                    <Rule />
-                    <p>
-                      Из-под обложки выглядывала красная лента. К ней была
-                      привязана узкая полоска бумаги.
-                    </p>
-                    <p>На бумаге карандашом было выведено всего три слова.</p>
-                    <blockquote>Сядь у окна.</blockquote>
-                    <p>Почерк был её собственный.</p>
-                    <Rule />
+                    <Note />
                     <button className={s.primary} onClick={advance}>
                       Открыть найденную книгу
                     </button>
@@ -579,7 +530,7 @@ export function Spread({
                   <>
                     <div className={s.ticket}>{ticket ?? sample}</div>
                     <button className={s.primary} onClick={advance}>
-                      Перейти к главе I
+                      Дальше по дороге
                     </button>
                     <BookMark open={glossary} />
                   </>

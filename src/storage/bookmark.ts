@@ -1,6 +1,7 @@
 import { flightStatuses } from "../content/chapters/prologue";
 import { limits } from "../engine/exercises/sequence";
 import { isVariable, isOption } from "../content/chapters/variables";
+import { freshKirill } from "../world/kirill";
 import { exercises, ids } from "../content/book";
 import { initial, type Bookmark } from "../engine/bookReducer";
 export const key = "yes-book:book1:v1";
@@ -26,7 +27,7 @@ function valid(b: Bookmark) {
       (arr) => Array.isArray(arr) && arr.every((id) => exercises.includes(id)),
     ) &&
     Array.isArray(b.secrets) &&
-    b.secrets.every((id) => ["F01", "F02", "F03"].includes(id)) &&
+    b.secrets.every((id) => ["F01", "F02", "F03", "F04", "F05"].includes(id)) &&
     (b.ticketLine === undefined || typeof b.ticketLine === "string") &&
     typeof b.selectedCancelled === "boolean" &&
     (b.lastRunCancelled === null || typeof b.lastRunCancelled === "boolean") &&
@@ -40,6 +41,27 @@ function valid(b: Bookmark) {
     )
   );
 }
+function validKirill(k: unknown) {
+  if (!k || typeof k !== "object" || Array.isArray(k)) return false;
+  const state = k as Record<string, unknown>;
+  const reaction = state.reaction as Record<string, unknown> | undefined;
+  return (
+    Object.entries(freshKirill).every(
+      ([name, value]) => typeof state[name] === typeof value,
+    ) &&
+    (state.draft === undefined || typeof state.draft === "string") &&
+    (reaction === undefined ||
+      (!!reaction &&
+        ["value", "action", "thought", "speech"].includes(
+          reaction.kind as string,
+        ) &&
+        typeof reaction.code === "string" &&
+        typeof reaction.text === "string" &&
+        [reaction.comment, reaction.egg].every(
+          (line) => line === undefined || typeof line === "string",
+        )))
+  );
+}
 export function load(): { state: Bookmark; mode: Mode } {
   let raw;
   try {
@@ -51,6 +73,8 @@ export function load(): { state: Bookmark; mode: Mode } {
   try {
     const b: Bookmark = JSON.parse(raw);
     if (valid(b)) {
+      // Повреждённое исследование не должно стоить всего прогресса.
+      if (b.kirill !== undefined && !validKirill(b.kirill)) delete b.kirill;
       if (b.resume === "cover" || (b.resume && !ids.includes(b.resume)))
         delete b.resume;
       if (!ids.includes(b.page))

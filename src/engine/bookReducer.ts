@@ -1,6 +1,7 @@
 import { flightStatuses } from "../content/chapters/prologue";
 import { isVariable, type VariableId } from "../content/chapters/variables";
 import { pages, type Exercise, type Page } from "../content/book";
+import type { KirillState } from "../world/kirill";
 import type { Outcome, Steps } from "./exercises/sequence";
 export type Bookmark = {
   version: 1;
@@ -8,10 +9,11 @@ export type Bookmark = {
   resume?: Page;
   flightUpdate?: number;
   spellsOpen?: boolean;
+  kirill?: KirillState;
   done: Exercise[];
   skipped: Exercise[];
   glossary: Exercise[];
-  secrets: ("F01" | "F02" | "F03")[];
+  secrets: ("F01" | "F02" | "F03" | "F04" | "F05")[];
   ticketLine?: string;
   answers?: Partial<Record<VariableId, string>>;
   selectedCancelled: boolean;
@@ -33,6 +35,7 @@ type Action =
   | { type: "reread" }
   | { type: "refreshBoard" }
   | { type: "turnCosmo" }
+  | { type: "kirill"; state: KirillState }
   | { type: "discover"; id: Bookmark["secrets"][number] }
   | { type: "go"; page: Page }
   | { type: "skip"; id: Exercise }
@@ -44,9 +47,17 @@ const add = <T>(list: T[], id: T) => Array.from(new Set([...list, id]));
 export function bookReducer(state: Bookmark, a: Action): Bookmark {
   switch (a.type) {
     case "reread":
-      return { ...state, page: "cover", resume: "airport", flightUpdate: 0 };
+      return {
+        ...state,
+        page: "cover",
+        resume: "airport",
+        spellsOpen: undefined,
+        flightUpdate: 0,
+      };
     case "turnCosmo":
       return state.page === "cosmo" ? { ...state, spellsOpen: true } : state;
+    case "kirill":
+      return { ...state, kirill: a.state };
     case "refreshBoard": {
       const flightUpdate = (state.flightUpdate ?? 0) + 1;
       if (state.page !== "airport" || flightUpdate >= flightStatuses.length)
@@ -103,7 +114,8 @@ export function bookReducer(state: Bookmark, a: Action): Bookmark {
         skipped: a.result.ok
           ? state.skipped.filter((id) => id !== a.id)
           : state.skipped,
-        ticketLine: a.result.ticketLine ?? state.ticketLine,
+        // Билет хранит самую первую собственную реплику.
+        ticketLine: state.ticketLine ?? a.result.ticketLine,
       };
   }
 }

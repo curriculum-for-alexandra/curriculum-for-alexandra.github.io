@@ -42,6 +42,7 @@ test("transitions finish, can be interrupted and respect keyboard input", async 
   await expect(page.getByText("Скобка тут же закрылась.")).toBeVisible();
 
   await button("Сесть в маршрутку").press("Enter");
+  await button("Заглянуть в книгу").press("Enter");
   await button("Подсказка").press("Enter");
   await button("Ещё подсказка").press("Enter");
   await expect(page.locator("aside p")).toHaveCount(2);
@@ -87,7 +88,7 @@ test("a leaf turns around the spine in reading order, including jumps back", asy
   await expect(page.locator("h1")).toHaveText("Звартноц");
   const native = await page.evaluate(() => !!document.startViewTransition);
   for (const [title, side] of [
-    ["Свободное место", "right"],
+    ["Непредусмотренный багаж", "right"],
     ["Звартноц", "left"],
   ]) {
     await click("Оглавление");

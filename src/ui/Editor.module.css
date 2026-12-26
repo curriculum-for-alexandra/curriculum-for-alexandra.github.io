@@ -79,3 +79,90 @@
     color: CanvasText;
   }
 }
+.gentle {
+  color: #6d4a20;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.menu {
+  position: fixed;
+  z-index: 1000;
+  width: min(290px, calc(100vw - 16px));
+  margin: 0;
+  color: #302521;
+  text-align: left;
+  background: #faeed4;
+  border: 3px double #976330;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px #0007;
+}
+.menu ul {
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  max-height: 232px;
+  overflow-y: auto;
+  font:
+    15px/1.5 Menlo,
+    monospace;
+}
+.menu li {
+  display: flex;
+  gap: 8px;
+  padding: 2px 8px;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.menu li i {
+  width: 1.2em;
+  font-style: normal;
+  color: #714483;
+}
+.menu li[data-kind="method"] i {
+  color: #12536b;
+}
+.menu li[aria-selected="true"] {
+  background: #144e45;
+  color: #faeed4;
+}
+.menu li[aria-selected="true"] i {
+  color: #ffdc91;
+}
+.menu p {
+  margin: 0;
+  padding: 4px 10px 6px;
+  border-top: 1px solid #b98a49;
+  font:
+    italic 15px/1.35 Georgia,
+    serif;
+}
+.controls:not([hidden]) {
+  display: contents;
+}
+.try button,
+.explore {
+  font-size: 16px;
+  line-height: 1.35;
+}
+.try {
+  text-align: right;
+}
+.try button {
+  font-style: italic;
+  padding: 2px 0;
+}
+.explore {
+  overflow-wrap: anywhere;
+}
+.explore small {
+  font-size: 15px;
+}
+.explore code {
+  font-family: Menlo, monospace;
+}
+.menu li {
+  overflow-wrap: anywhere;
+}
+.menu ul {
+  overscroll-behavior: contain;
+}

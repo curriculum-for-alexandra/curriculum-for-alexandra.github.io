@@ -1,4 +1,7 @@
 import { Syntax } from "./Editor";
+import { concepts } from "../content/chapters/kirill";
+import { kirill } from "../world/kirill";
+import { membersOn } from "../world/types";
 import { chapters, pages, tasks, type Page } from "../content/book";
 import type { Bookmark } from "../engine/bookReducer";
 import s from "./Book.module.css";
@@ -40,8 +43,34 @@ export function Contents({ book, go }: Props) {
 }
 
 export function Glossary({ book, go }: Props) {
-  return book.glossary.length ? (
+  const known = book.kirill?.opened
+    ? book.done.includes("P01")
+      ? 4
+      : book.kirill.dot
+        ? 3
+        : 1
+    : 0;
+  if (!book.glossary.length && !known)
+    return <p>Здесь появятся команды, которые ты попробуешь</p>;
+  return (
     <div className={s.glossary}>
+      {known > 0 && (
+        <dl>
+          {concepts.slice(0, known).map(([term, text]) => (
+            <div key={term}>
+              <dt>{term}</dt>
+              <dd>{text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {known > 1 && (
+        <p>
+          {membersOn(kirill, "P01")
+            .map((m) => m.name + (m.kind === "method" ? "()" : ""))
+            .join(" · ")}
+        </p>
+      )}
       {book.glossary.map((id) => (
         <section key={id}>
           <button onClick={() => go(id)}>{pages[id].title}&#x3000;›</button>
@@ -52,7 +81,5 @@ export function Glossary({ book, go }: Props) {
         </section>
       ))}
     </div>
-  ) : (
-    <p>Здесь появятся команды, которые ты попробуешь</p>
   );
 }

@@ -1,0 +1,91 @@
+.opening {
+  width: 74%;
+}
+.chapterLine {
+  font-style: italic;
+  color: #8d342c;
+}
+.left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.figure {
+  display: grid;
+  width: min(50%, 250px);
+  aspect-ratio: 1;
+  mix-blend-mode: multiply;
+}
+.figure img {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pose[data-standing="false"] {
+  opacity: 0;
+}
+.stage {
+  width: 74%;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+}
+.stage code,
+.lesson code {
+  color: #12536b;
+  font-size: 0.85em;
+}
+.value,
+.action,
+.thought {
+  margin: 6px 0;
+  white-space: pre-wrap;
+}
+.value {
+  font:
+    24px Menlo,
+    monospace;
+  color: #714483;
+}
+.thought {
+  font-style: italic;
+  padding: 10px 18px;
+  border: 2px dashed #8d6a9a;
+  border-radius: 40%/50%;
+  background: #f1e8ee;
+}
+.egg {
+  color: #8d342c;
+  white-space: pre-line;
+}
+.ending {
+  margin-top: 8px;
+  border-top: 1px solid #b98a49;
+  padding-top: 6px;
+}
+.right {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.lesson p {
+  margin-bottom: 0.25em;
+}
+.task {
+  font-weight: 700;
+}
+.hints {
+  width: 74%;
+  white-space: pre-line;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pose {
+    transition: opacity 180ms ease-out;
+  }
+}
+@media (max-width: 1099px) {
+  .stage {
+    width: 86%;
+  }
+}

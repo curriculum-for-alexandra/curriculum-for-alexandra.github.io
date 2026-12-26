@@ -18,6 +18,8 @@ const images = new Set([
   "bench",
   "cosmo",
   "road",
+  "kirillsitting",
+  "kirillstanding",
   "sky",
   "coffee",
   "brew",

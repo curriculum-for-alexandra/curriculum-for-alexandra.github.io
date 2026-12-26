@@ -15,6 +15,8 @@ async function open(page: Page, id: Scene) {
       .click();
   }
   await expect(page.locator("h1")).toHaveText(pages[id].title);
+  const enter = page.getByRole("button", { name: "Заглянуть в книгу" });
+  if (id === "P01" && (await enter.isVisible())) await enter.click();
 }
 
 test("solutions never run without a reader action", async ({ page }) => {
@@ -194,12 +196,9 @@ test("CosmoScript accepts a typed phrase and rejects incomplete JS", async ({
   await page.goto("./");
   await open(page, "P01");
   const input = page.getByRole("textbox");
-  await input.click();
-  await page.keyboard.insertText("Ты любишь джаз?");
-  await expect(input).toHaveValue('kirill.say("Ты любишь джаз?")');
   await input.fill('kirill.say("Ты любишь джаз?"');
   await input.press("Meta+Enter");
-  await expect(page.getByRole("alert")).toContainText("Строка 1");
+  await expect(page.getByRole("alert")).toContainText("круглой скобке");
   await input.fill("kirill.say('Ты любишь джаз?'); // первая реплика");
   await input.press("Meta+Enter");
   await expect(

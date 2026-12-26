@@ -15,7 +15,7 @@ export const pages = {
     next: "airport",
   },
   airport: { title: "Звартноц", next: "bench", folio: 2 },
-  bench: { title: "Свободное место", next: "cosmo", folio: 4 },
+  bench: { title: "Непредусмотренный багаж", next: "cosmo", folio: 4 },
   cosmo: { title: "CosmoScript", next: "P01", folio: 6 },
   P01: { title: "Право первого слова", next: "P02", folio: 8 },
   P02: { title: "На три счёта", next: "road", folio: 10 },
@@ -37,13 +37,10 @@ export const pages = {
 export type Page = keyof typeof pages;
 export const ids = Object.keys(pages) as Page[];
 export const chapters = [
-  {
-    title: "Пролог",
-    pages: ["airport", "bench", "cosmo", "P01", "P02", "road"],
-  },
+  { title: "Пролог", pages: ["airport", "bench", "cosmo"] },
   {
     title: "Глава I · Некоторые свойства Кирилла",
-    pages: ["V01", "V02", "V03", "V04"],
+    pages: ["P01", "P02", "road", "V01", "V02", "V03", "V04"],
   },
   {
     title: "Глава II · Кофе, шу и прочие основания для счастья",

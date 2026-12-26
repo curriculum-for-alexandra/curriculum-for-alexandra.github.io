@@ -1,4 +1,3 @@
-import { sample } from "../../content/chapters/prologue";
 export const cats = ["Джин", "Тоник"] as const;
 export type Cat = (typeof cats)[number];
 export type Command = "juggle" | "stop";
@@ -16,13 +15,9 @@ export function say(text: string, demo: boolean): Result {
   if (!text.trim())
     return {
       ok: false,
-      messages: ["Пауза вышла выразительная. Добавим хотя бы одно слово?"],
-    };
-  if (text.trim() === sample)
-    return {
-      ok: false,
-      speech: text,
-      messages: ["А теперь подскажи ему что-нибудь своё"],
+      messages: [
+        "Кирилл выразительно промолчал. Попробуй добавить текст между кавычками.",
+      ],
     };
   return {
     ok: true,
