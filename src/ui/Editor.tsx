@@ -104,6 +104,11 @@ export function Editor({
               at === e.currentTarget.selectionEnd
             )
               e.currentTarget.setSelectionRange(value.length, value.length);
+            // Нетронутая запись с точкой сразу показывает, что умеет объект.
+            if (first.current && page === "V03" && value === "marshrutka.") {
+              e.currentTarget.setSelectionRange(value.length, value.length);
+              menu.update(value, value.length);
+            }
             first.current = false;
           }}
           onBlur={menu.close}

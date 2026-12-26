@@ -78,16 +78,19 @@ test("first reading", async ({ page: original, context }, info) => {
   await click("Продолжить");
   await page.reload();
   await snap("P02");
+  await page
+    .getByRole("textbox")
+    .fill("kirill.stopJuggle()\nkirill.startJuggle()");
   await click("Выполнить");
-  await expect(
-    page.getByText("А теперь кто-нибудь его остановит?"),
-  ).toBeVisible();
-  await page.getByRole("textbox").fill("kirill.juggle()\nkirill.stop()");
+  await expect(page.getByText(/поменять их местами/)).toBeVisible();
+  await page
+    .getByRole("textbox")
+    .fill("kirill.startJuggle()\nkirill.stopJuggle()");
   await click("Выполнить");
-  await expect(page.getByText("Все три снова в руках")).toBeVisible();
+  await expect(page.getByText(/поймал последний мандарин/)).toBeVisible();
+  await expect(page.getByText(/Вот и будет о чём поговорить/)).toBeVisible();
   await click("Продолжить");
-  expect(await page.getByText(text, { exact: true }).textContent()).toBe(text);
-  await click("Дальше по дороге");
+  await expect(page.locator("h1")).toHaveText("Мандариновая опись");
   const choose = async (value: string) => {
     const input = page.getByRole("textbox");
     if (await page.getByRole("combobox").count())
@@ -105,47 +108,40 @@ test("first reading", async ({ page: original, context }, info) => {
     }
     await click("Выполнить");
   };
-  await snap("V01");
+  await expect(page.getByText("— Пополам?")).toBeVisible();
+  await click("Перейти к заданию");
   await click("Выполнить");
-  await expect(page.getByText(/Смотри, какой красивый храм/)).toBeVisible();
-  await choose('"academic"');
-  await expect(page.getByText(/сохранность сооружения/)).toBeVisible();
-  await choose('"kirill"');
-  await expect(page.getByText(/дуализме/)).toBeVisible();
-  await snap("V01-result");
-  await click("Продолжить");
+  await expect(page.getByText(/сам превратил её в число/)).toBeVisible();
+  await page.getByRole("textbox").fill(tasks.V02.starter.replace('"1"', "1"));
   await click("Выполнить");
-  await expect(page.getByText(/Пока на бумаге/)).toBeVisible();
-  await choose("2");
-  await expect(page.getByRole("img", { name: "Два мандарина" })).toBeVisible();
-  await choose("3");
-  await expect(page.getByText('typeof "3" → "string"')).toBeVisible();
-  await expect(page.getByText('typeof 3 → "number"')).toBeVisible();
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every((animation) => animation.playState !== "running"),
-  );
-  await snap("V02-result");
+  await expect(page.getByText(/Удивительная точность/)).toBeVisible();
+  await expect(page.getByRole("img", { name: /половинки/ })).toBeVisible();
   await click("Оглавление");
   await snap("contents");
   await click("Обложка");
   await page.reload();
   await click("Продолжить чтение");
-  await expect(page.getByRole("textbox")).toHaveValue(
-    "let jugglingItems = 3\ntypeof jugglingItems",
-  );
+  await expect(page.getByRole("textbox")).toHaveValue(tasks.V02.example);
   await click("Продолжить");
+  await expect(page.locator("h1")).toHaveText("Храм");
+  await click("Перейти к заданию");
+  for (const [style, reply] of [
+    ["ordinary", /красивый храм/],
+    ["academic", /поразительную сохранность/],
+    ["kirill", /дуализме/],
+  ] as const) {
+    await page
+      .getByRole("textbox")
+      .fill(tasks.V01.starter.replace("ordinary", style));
+    await click("Выполнить");
+    await expect(page.getByText(reply)).toBeVisible();
+  }
+  await click("Продолжить");
+  await expect(page.locator("h1")).toHaveText("Тише едешь");
+  await click("Перейти к заданию");
+  await page.getByRole("textbox").fill(tasks.V03.example);
   await click("Выполнить");
-  await expect(page.getByText(/весьма непоследовательно/)).toBeVisible();
-  await page.getByRole("textbox").fill("let isTalking = false");
-  await expect(page.getByText(/весьма непоследовательно/)).toBeVisible();
-  await expect(page.getByRole("img", { name: /половинки/ })).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole("textbox")).toHaveValue("let isTalking = true");
-  await choose("false");
-  await expect(page.getByRole("img", { name: /половинки/ })).toBeVisible();
-  await expect(page.getByText(/весьма непоследовательно/)).toHaveCount(0);
+  await expect(page.getByText("— Молчу.")).toBeVisible();
   await snap("V03-result");
   await click("Продолжить");
   await click("Выполнить");
@@ -163,7 +159,7 @@ test("first reading", async ({ page: original, context }, info) => {
   await snap("glossary");
   await click("Закрыть");
   await click("Перевернуть страницу");
-  await expect(page.getByText(text, { exact: true })).toBeVisible();
+  await expect(page.getByText(text, { exact: true })).toHaveCount(0);
   await click("Перейти к главе II");
   await snap("C01");
   await click("Выполнить");
@@ -265,7 +261,7 @@ test("first reading", async ({ page: original, context }, info) => {
   await expect(page.getByText(text, { exact: true })).toHaveCount(0);
   await snap("I03-sky");
   await click("Открыть письмо");
-  expect(await page.getByText(text, { exact: true }).textContent()).toBe(text);
+  await expect(page.getByText(text, { exact: true })).toHaveCount(0);
   await click("Вернуться к развилке");
   await click("Посмотреть другую версию");
   await click("Прожить эту версию");
@@ -304,7 +300,6 @@ test("demo, keyboard, storage, skips and reset", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Справочник/ })).toBeFocused();
   await click("Продолжить");
   await click("Пропустить");
-  await click("Дальше по дороге");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Перейти к главе II");
   for (let i = 0; i < 14; i++) await click("Пропустить");
@@ -313,8 +308,8 @@ test("demo, keyboard, storage, skips and reset", async ({ page }) => {
   expect((await read()).ticketLine).toBeUndefined();
   expect((await read()).skipped).toEqual([
     "P02",
-    "V01",
     "V02",
+    "V01",
     "V03",
     "V04",
     "C01",
@@ -400,7 +395,6 @@ test("skip all, return to cats and solve with hints", async ({ page }) => {
   await takeMinibus(page);
   await click("Пропустить");
   await click("Пропустить");
-  await click("Дальше по дороге");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Перейти к главе II");
   for (let i = 0; i < 14; i++) await click("Пропустить");
@@ -422,8 +416,8 @@ test("skip all, return to cats and solve with hints", async ({ page }) => {
   expect(b.skipped).toEqual([
     "P01",
     "P02",
-    "V01",
     "V02",
+    "V01",
     "V03",
     "V04",
     "C01",
@@ -440,7 +434,7 @@ test("console gestures share the scene without completing P02", async ({
 }) => {
   await page.goto("./");
   const click = (name: string) => clickButton(page, name);
-  expect(await page.evaluate(() => window.kirill!.juggle())).toContain(
+  expect(await page.evaluate(() => window.kirill!.startJuggle())).toContain(
     "На три счёта",
   );
   await click("Открыть книгу");
@@ -451,14 +445,12 @@ test("console gestures share the scene without completing P02", async ({
     'kirill.say("А «Мы» ты читал?")',
   );
   await click("Продолжить");
-  await page.evaluate(() => window.kirill!.juggle());
+  await page.evaluate(() => window.kirill!.startJuggle());
   await expect(
-    page.getByRole("img", { name: "Мандарины в воздухе" }),
+    page.getByRole("img", { name: /жонглирует тремя/ }),
   ).toBeVisible();
-  await page.evaluate(() => window.kirill!.stop());
-  await expect(
-    page.getByRole("img", { name: "Три мандарина в руках" }),
-  ).toBeVisible();
+  await page.evaluate(() => window.kirill!.stopJuggle());
+  await expect(page.getByRole("img", { name: /поймал все три/ })).toBeVisible();
   expect(
     await page.evaluate(
       () => JSON.parse(localStorage.getItem("yes-book:book1:v1")!).done,
@@ -486,12 +478,13 @@ test("quota failure, draft preservation, keyboard and chapter navigation", async
   await click("Оглавление");
   await click("Храм");
   await expect(page.getByText(/После закрытия/)).toBeVisible();
-  await page.getByRole("textbox").fill('let vocabulary = "academic"');
+  await click("Перейти к заданию");
+  await page.getByRole("textbox").fill('let vocabulary = "kirill"');
   await click("Справочник");
-  await expect(page.getByText(/Здесь появятся/)).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("Аргумент метода");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("textbox")).toHaveValue(
-    'let vocabulary = "academic"',
+    'let vocabulary = "kirill"',
   );
   await click("Подсказка");
   await click("Ещё подсказка");
@@ -506,9 +499,7 @@ test("quota failure, draft preservation, keyboard and chapter navigation", async
   await click("Оглавление");
   await click("Обложка");
   await click("Продолжить чтение");
-  await expect(
-    page.getByRole("heading", { name: "Мандариновая опись" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Тише едешь" })).toBeVisible();
   for (const [width, height] of [
     [1440, 900],
     [1280, 650],
@@ -521,9 +512,7 @@ test("quota failure, draft preservation, keyboard and chapter navigation", async
     ).toBeLessThanOrEqual(width);
   }
 });
-test("book emblem, saved demonstration and glossary return", async ({
-  page,
-}) => {
+test("saved demonstration and glossary return", async ({ page }) => {
   await page.goto("./");
   const click = (name: string) => clickButton(page, name);
   await click("Открыть книгу");
@@ -536,9 +525,7 @@ test("book emblem, saved demonstration and glossary return", async ({
   await click("Выполнить");
   await page.reload();
   await click("Продолжить");
-  await click("Пропустить");
-  await expect(page.getByText("Привет!", { exact: true })).toBeVisible();
-  await click("Открыть справочник по тиснению");
+  await click("Справочник");
   await click("Право первого слова");
   await expect(
     page.getByRole("heading", { name: "Право первого слова" }),
@@ -564,7 +551,6 @@ test("memory only flight and letter with no ticket line", async ({ page }) => {
   await click("Открыть книгу");
   await takeMinibus(page);
   for (let i = 0; i < 2; i++) await click("Пропустить");
-  await click("Дальше по дороге");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Перейти к главе II");
   for (let i = 0; i < 13; i++) await click("Пропустить");
@@ -608,7 +594,7 @@ test("coffee reset, hints and narrow layout", async ({ page }) => {
   }
   await expect(page.getByText(/С Новым годом/)).toBeVisible();
 });
-test("exact multiline ticket survives both routes and markup stays literal", async ({
+test("the first own line returns once and markup stays literal", async ({
   page,
 }) => {
   const text = '  «А „Мы“ ты читал?» "да"\n<b>  ';
@@ -629,6 +615,6 @@ test("exact multiline ticket survives both routes and markup stays literal", asy
   await click("Прожить эту версию");
   await expect(page.getByText(text, { exact: true })).toHaveCount(0);
   await click("Открыть письмо");
-  expect(await page.getByText(text, { exact: true }).textContent()).toBe(text);
+  await expect(page.getByText(text, { exact: true })).toHaveCount(0);
   await expect(page.locator("main b")).toHaveCount(0);
 });

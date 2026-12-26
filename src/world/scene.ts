@@ -3,6 +3,8 @@ import { tonicScene } from "./tonic";
 import { cats } from "../engine/exercises";
 import type { Page } from "../content/book";
 import { kirill, freshKirill } from "./kirill";
+import { freshBus, marshrutka, type BusState } from "./marshrutka";
+import { output } from "./output";
 import {
   membersOn,
   type Scalar,
@@ -20,9 +22,7 @@ export type SceneState = {
   book?: boolean;
   music?: boolean;
   flight?: boolean;
-  vocabulary?: string;
-  jugglingItems?: number | string;
-  isTalking?: boolean;
+  bus?: BusState;
   nickname?: string;
   energy?: number;
 };
@@ -35,11 +35,16 @@ export type Entry = {
   value?: Scalar;
   invoke?: (text: string) => Scalar;
   members?: Entry[];
+  /** Эти действия меняют состояние объекта сцены. */
+  assign?: (value: Scalar) => void;
+  noticed?: () => void;
+  apply?: (value?: Scalar) => void;
 };
 export interface Environment {
   names: Map<string, Entry>;
   page: Page;
   experiment: boolean;
+  bus?: { current: BusState };
 }
 export const strings: Entry[] = [
   {
@@ -92,6 +97,56 @@ export function objectEntry<S>(
     members,
   };
 }
+/** Объект с изменяемым состоянием: каждое чтение видит последние правки. */
+export function liveEntry<S>(
+  object: WorldObject<S>,
+  page: Page,
+  live: { current: S },
+): Entry {
+  const members = membersOn(object, page).map((m): Entry => {
+    const { name, description } = m;
+    if (m.kind === "method") {
+      const { parameters, change } = m;
+      return {
+        name,
+        description,
+        kind: "method",
+        parameters,
+        apply:
+          change &&
+          ((value) => {
+            live.current = change(live.current, value);
+          }),
+      };
+    }
+    const { type, read, write, observe } = m;
+    return {
+      name,
+      description,
+      kind: "property",
+      type,
+      get value() {
+        return read(live.current);
+      },
+      assign:
+        write &&
+        ((value) => {
+          live.current = write(live.current, value);
+        }),
+      noticed:
+        observe &&
+        (() => {
+          live.current = observe(live.current);
+        }),
+    };
+  });
+  return {
+    name: object.name,
+    kind: "object",
+    description: "Объект сцены",
+    members,
+  };
+}
 export function variable(
   name: string,
   value?: Scalar,
@@ -124,6 +179,7 @@ export function scene(
 ): Environment {
   if (isTonicPage(page)) return tonicScene(page, experiment);
   const names = new Map<string, Entry>();
+  let bus: Environment["bus"];
   function add(entry: Entry) {
     names.set(entry.name, entry);
   }
@@ -150,8 +206,8 @@ export function scene(
     case "P02":
     case "I02": {
       const reactions = new Map([
-        ["juggle", "Кирилл подбросил мандарины."],
-        ["stop", "Кирилл поймал мандарины и остановился."],
+        ["startJuggle", "Кирилл подбросил мандарины."],
+        ["stopJuggle", "Кирилл поймал мандарины и остановился."],
         ["listenToJazz", "Кирилл слушает джаз и отбивает такт пальцем."],
       ]);
       for (const m of methods) {
@@ -185,27 +241,20 @@ export function scene(
       add(person);
       break;
     }
-    case "V01": {
-      const v = state.vocabulary ?? "ordinary";
-      local("vocabulary", v, "Словарь");
-      if (experiment)
-        object("kirill", property("vocabulary", v, "Словарь Кирилла"), say());
+    case "V01":
+      // В пробном режиме Кирилл может сказать и что-нибудь своё.
+      if (experiment) methods.push(say());
+      add(person);
+      add(objectEntry(output, page, null));
       break;
-    }
-    case "V02": {
-      const v = state.jugglingItems ?? "3";
-      local("jugglingItems", v, "Что подбрасываем");
-      if (experiment)
-        object("kirill", property("jugglingItems", v, "Что у Кирилла в руках"));
+    case "V02":
+      add(objectEntry(output, page, null));
       break;
-    }
-    case "V03": {
-      const v = state.isTalking ?? true;
-      local("isTalking", v, "Идёт ли разговор");
-      if (experiment)
-        object("kirill", property("isTalking", v, "Говорит ли Кирилл"));
+    case "V03":
+      bus = { current: state.bus ?? freshBus };
+      add(liveEntry(marshrutka, page, bus));
+      add(objectEntry(output, page, null));
       break;
-    }
     case "V04": {
       const name = state.nickname ?? "Йес",
         energy = state.energy ?? 70;
@@ -271,5 +320,5 @@ export function scene(
       });
       break;
   }
-  return { page, experiment, names };
+  return { page, experiment, names, bus };
 }

@@ -17,6 +17,12 @@ async function open(page: Page, id: Scene) {
   await expect(page.locator("h1")).toHaveText(pages[id].title);
   const enter = page.getByRole("button", { name: "Заглянуть в книгу" });
   if (id === "P01" && (await enter.isVisible())) await enter.click();
+  const task = page.getByRole("button", { name: "Перейти к заданию" });
+  if (
+    (id === "V01" || id === "V02" || id === "V03") &&
+    (await task.isVisible())
+  )
+    await task.click();
 }
 test.use({ reducedMotion: "reduce" });
 const saved = (page: Page) =>
@@ -28,9 +34,9 @@ test("all editors and isolated runs", async ({ page }) => {
   await page.goto("./");
   const commands = {
     P02: ["kirill.think()", "критической массы"],
-    V01: ["kirill.vocabulary", '"ordinary"'],
-    V02: ["kirill.jugglingItems", '"3"'],
-    V03: ["kirill.isTalking", "true"],
+    V01: ['kirill.sayInStyle("academic")', "поразительную сохранность"],
+    V02: ["console.log(typeof mandarins)", '"string"'],
+    V03: ["marshrutka.volume", "100"],
     V04: ["alexandra.nickname.toUpperCase()", '"ЙЕС"'],
     C01: ["coffeeInfo.weight * ratio", "288"],
     C02: ["shu", "2"],
@@ -58,6 +64,8 @@ test("all editors and isolated runs", async ({ page }) => {
     await expect(page.getByRole("listbox")).toBeVisible();
     await field.press("Escape");
     await field.fill(source);
+    // Запись с точкой на конце снова открывает список поверх кнопок.
+    await field.press("Escape");
     if (id === "P01") continue;
     const before = await saved(page);
     await button(page, "Попробовать отдельно").click();
@@ -79,21 +87,24 @@ test("transfer and restore", async ({ page }) => {
   await page.goto("./");
   await open(page, "P02");
   const field = page.getByRole("textbox");
-  const source = await field.inputValue();
+  await expect(field).toHaveValue("");
   await field.fill("ki");
   await field.press("Tab");
   await expect(field).toHaveValue("kirill");
   await field.pressSequentially(".");
-  await page.getByRole("option", { name: "juggle()" }).click();
+  await page.getByRole("option", { name: "startJuggle()" }).click();
   await expect(field).toBeFocused();
+  await expect(field).toHaveValue("kirill.startJuggle()");
+  await field.fill("kirill.think()");
   await field.press("Control+Enter");
   await expect(page.getByRole("alert")).toContainText("отдельно");
   await button(page, "Попробовать отдельно").click();
-  await expect(field).toHaveValue("kirill.juggle()");
+  await expect(field).toHaveValue("kirill.think()");
+  await field.fill("kirill.stopJuggle()");
   await field.press("Meta+Enter");
-  await expect(page.getByText(/Кирилл подбросил/)).toBeVisible();
+  await expect(page.getByText(/Кирилл поймал/)).toBeVisible();
   await button(page, "К заданию").click();
-  await expect(field).toHaveValue(source);
+  await expect(field).toHaveValue("kirill.startJuggle()");
   await button(page, "Попробовать отдельно").click();
   await field.fill("window.alert(1)");
   await field.press("Control+Enter");
@@ -177,9 +188,9 @@ test("caret, hint, type, flag and mass are local to the active step", async ({
   }
   await open(page, "V02");
   await click("Подсказка");
-  await field.fill("let jugglingItems=3\ntypeof jugglingItems");
+  await field.fill("let mandarins=1\nlet people=2");
   await field.evaluate((t: HTMLTextAreaElement) => t.setSelectionRange(6, 6));
-  await probe("kirill.jugglingItems", "3");
+  await probe("mandarins / people", "0.5");
   expect(
     await field.evaluate((t: HTMLTextAreaElement) => t.selectionStart),
   ).toBe(6);

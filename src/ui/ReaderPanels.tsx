@@ -1,5 +1,6 @@
 import { Syntax } from "./Editor";
 import { concepts } from "../content/chapters/kirill";
+import { cards, isProgram } from "../content/chapters/programs";
 import { kirill } from "../world/kirill";
 import { membersOn } from "../world/types";
 import { chapters, pages, tasks, type Page } from "../content/book";
@@ -52,13 +53,22 @@ export function Glossary({ book, go }: Props) {
         ? 3
         : 1
     : 0;
-  if (!book.glossary.length && !known)
+  const terms = chapters
+    .flatMap((chapter) => chapter.pages as Page[])
+    .filter(isProgram)
+    .flatMap((id) => {
+      const read = book.done.includes(id)
+        ? cards[id].length
+        : (book.programs?.[id]?.seen ?? -1) + 1;
+      return cards[id].slice(0, read).flatMap((card) => card.terms);
+    });
+  if (!book.glossary.length && !known && !terms.length)
     return <p>Здесь появятся команды, которые ты попробуешь</p>;
   return (
     <div className={s.glossary}>
-      {known > 0 && (
+      {(known > 0 || terms.length > 0) && (
         <dl>
-          {concepts.slice(0, known).map(([term, text]) => (
+          {[...concepts.slice(0, known), ...terms].map(([term, text]) => (
             <div key={term}>
               <dt>{term}</dt>
               <dd>{text}</dd>

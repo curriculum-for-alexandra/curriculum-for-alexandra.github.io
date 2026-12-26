@@ -11,7 +11,6 @@ export const catCode = (first: string, second: string) =>
   '!")\n} else {\n  kirill.say("Привет, ' +
   second +
   '!")\n}';
-export const juggling = tasks.P02.example.split("\n").reverse().join("\n");
 export const flightCode = (cancelled: boolean) =>
   tasks.I03.example.replace("true", String(cancelled));
 export const coffeeCode = (mass: number, op: string) =>

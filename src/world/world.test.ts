@@ -39,7 +39,7 @@ describe("commands", () => {
     ['kirill.say("Привет"', "скобке"],
     ['kirill.say("Привет)', "кавычки"],
     ["kirill.standUp(1)", "ничего не нужно"],
-    ["kirill.juggle()", "пока не умеет"],
+    ["kirill.startJuggle()", "пока не умеет"],
     ["alert(1)", "kirill"],
     ['kirill.say("a"); alert(1)', "по одной"],
   ])("%s", (source, part) => expect(message(source)).toContain(part));

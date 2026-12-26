@@ -19,7 +19,7 @@ import {
   laterTasks,
   type LaterId,
 } from "../content/chapters/finale";
-import { sample } from "../content/chapters/prologue";
+import { route, sample } from "../content/chapters/prologue";
 import { pages, type Page } from "../content/book";
 import type { Bookmark, bookReducer } from "../engine/bookReducer";
 import {
@@ -33,7 +33,7 @@ import {
 } from "../engine/exercises/sequence";
 import { bookClosed, type Operator } from "../engine/exercises/coffee";
 import { RunControls } from "./RunControls";
-import { Room, Rule, Paragraphs } from "./Elements";
+import { Halves, Room, Rule, Paragraphs } from "./Elements";
 import s from "./Book.module.css";
 import f from "./Finale.module.css";
 
@@ -118,12 +118,6 @@ function Flight({ heading, book, dispatch, go }: Props) {
               secrets={book.secrets}
               discover={(id) => dispatch({ type: "discover", id })}
             />
-          ) : last === false ? (
-            <div
-              className={f.blank}
-              role="img"
-              aria-label="Чистый оборот билета"
-            />
           ) : null}
         </div>
         <div className={s.story}>
@@ -138,16 +132,9 @@ function Flight({ heading, book, dispatch, go }: Props) {
           />
           {last && (
             <>
-              <div className={s.ticket}>{book.ticketLine ?? sample}</div>
+              <div className={s.speech}>{book.ticketLine ?? sample}</div>
               <Paragraphs lines={branches.after} />
-              <div
-                className={s.halves}
-                role="img"
-                aria-label="Две половинки мандарина"
-              >
-                <i />
-                <i />
-              </div>
+              <Halves label="Две половинки мандарина" />
             </>
           )}
         </div>
@@ -448,9 +435,7 @@ function Sequence({ heading, id, book, dispatch, go, jazz }: Props) {
             <Paragraphs lines={laterStories[id]} />
           )}
           {id === "C04" && (
-            <div className={s.ticket + " " + s.stain}>
-              {book.ticketLine ?? sample}
-            </div>
+            <div className={s.ticket + " " + s.stain}>{route}</div>
           )}
         </div>
         {id !== "C04" && <div className={s.fruit} />}

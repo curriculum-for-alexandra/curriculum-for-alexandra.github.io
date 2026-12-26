@@ -51,7 +51,7 @@ export function readCommand(source: string, page: Page = "P01"): Parsed {
   if (root.type === "Identifier" && root.name !== "kirill") {
     return help(
       root.name!.toLowerCase() === "kirill"
-        ? "JavaScript различает большие и маленькие буквы. Попробуй написать kirill."
+        ? "CosmoScript различает большие и маленькие буквы. Попробуй написать kirill."
         : "Пока в этой сцене книга знает только объект kirill.",
     );
   }
@@ -74,9 +74,13 @@ export function readCommand(source: string, page: Page = "P01"): Parsed {
     );
     if (close)
       return help(
-        "JavaScript различает большие и маленькие буквы. Попробуй " +
+        "CosmoScript различает большие и маленькие буквы. Попробуй " +
           close.name +
           ".",
+      );
+    if (page === "P02" && /juggl/i.test(name))
+      return help(
+        "Жонглировать Кирилл умеет, но команда называется иначе. Напиши kirill. и выбери её из списка.",
       );
     return help(
       (name === "fly"
@@ -119,4 +123,52 @@ export function readCommand(source: string, page: Page = "P01"): Parsed {
       "Кирилл выразительно промолчал. Попробуй добавить текст между кавычками.",
     );
   return { type: "call", name, arg: value };
+}
+
+export type Line = { command: Command; line: number };
+/** Разбирает несколько команд подряд. Номера строк начинаются с нуля. */
+export function readProgram(
+  source: string,
+  page: Page,
+): Line[] | { message: string } {
+  const lines = source.split("\n");
+  const at = (line: number, message: string) => ({
+    message:
+      source.trim().includes("\n") && line >= 0
+        ? "Строка " + (line + 1) + ". " + message
+        : message,
+  });
+  let body;
+  try {
+    body = parse(source, { ecmaVersion: 2022, locations: true }).body;
+  } catch {
+    const broken = lines.findIndex((line) => {
+      try {
+        parse(line, { ecmaVersion: 2022 });
+        return false;
+      } catch {
+        return true;
+      }
+    });
+    const text = lines[broken] ?? source;
+    if (/\)\s*kirill\b/.test(text))
+      return at(broken, "Каждую команду пиши с новой строки.");
+    const parsed = syntaxHelp(text);
+    return at(broken, parsed.type === "help" ? parsed.message : "");
+  }
+  if (!body.length)
+    return { message: "Напиши kirill и поставь точку. Книга подскажет." };
+  if (body.length > 12)
+    return { message: "Многовато команд для трёх мандаринов." };
+  const program: Line[] = [];
+  for (const statement of body) {
+    const line = statement.loc!.start.line - 1;
+    const command = readCommand(
+      source.slice(statement.start, statement.end),
+      page,
+    );
+    if (command.type === "help") return at(line, command.message);
+    program.push({ command, line });
+  }
+  return program;
 }

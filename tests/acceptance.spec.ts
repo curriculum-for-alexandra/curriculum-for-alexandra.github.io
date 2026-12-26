@@ -17,6 +17,12 @@ async function open(page: Page, id: Scene) {
   await expect(page.locator("h1")).toHaveText(pages[id].title);
   const enter = page.getByRole("button", { name: "Заглянуть в книгу" });
   if (id === "P01" && (await enter.isVisible())) await enter.click();
+  const task = page.getByRole("button", { name: "Перейти к заданию" });
+  if (
+    (id === "V01" || id === "V02" || id === "V03") &&
+    (await task.isVisible())
+  )
+    await task.click();
 }
 
 test("solutions never run without a reader action", async ({ page }) => {
@@ -28,13 +34,16 @@ test("solutions never run without a reader action", async ({ page }) => {
     for (const name of [
       "Подсказка",
       "Ещё подсказка",
+      ...(id === "P02" || id === "V03" ? ["Ещё подсказка"] : []),
       id === "I03" ? "Показать оба пути" : "Показать решение",
     ]) {
       await btn(name).press("Enter");
     }
     if (id === "I03") await btn("По воздуху").press("Enter");
     await expect(btn("Пропустить")).toBeVisible();
-    await btn("Вернуть пример").press("Enter");
+    await btn(id === "P02" ? "Начать сначала" : "Вернуть пример").press(
+      "Enter",
+    );
     const state = await page.evaluate(() =>
       JSON.parse(localStorage.getItem("yes-book:book1:v1")!),
     );
@@ -54,13 +63,15 @@ test("changing pages during a reaction and resetting preserves unrelated keys", 
   await expect(
     page.getByRole("button", { name: "Поменять местами" }),
   ).toHaveCount(0);
-  await page.getByRole("textbox").fill("kirill.juggle()\nkirill.stop()");
+  await page
+    .getByRole("textbox")
+    .fill("kirill.startJuggle()\nkirill.stopJuggle()");
   await page.getByRole("button", { name: "Выполнить" }).dblclick();
   await expect(page.locator("h1")).toHaveText(pages.P02.title);
   await page.getByRole("button", { name: "Продолжить" }).click();
-  await expect(page.locator("h1")).toHaveText(pages.road.title);
+  await expect(page.locator("h1")).toHaveText(pages.V02.title);
   await page.reload();
-  await expect(page.locator("h1")).toHaveText(pages.road.title);
+  await expect(page.locator("h1")).toHaveText(pages.V02.title);
   const state = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("yes-book:book1:v1")!),
   );
@@ -189,7 +200,11 @@ test("all exercises accept complete edits, reject unrelated code and restore the
     await editor.press("Control+Enter");
     await expect(page.getByRole("alert")).toBeVisible();
     expect(await page.evaluate(() => "bad" in window)).toBe(false);
-    await page.getByRole("button", { name: "Вернуть пример" }).click();
+    await page
+      .getByRole("button", {
+        name: id === "P02" ? "Начать сначала" : "Вернуть пример",
+      })
+      .click();
     await expect(editor).toHaveValue(original);
   }
 });

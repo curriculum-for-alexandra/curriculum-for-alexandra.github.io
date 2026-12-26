@@ -1,9 +1,11 @@
+import { validPrograms } from "../engine/exercises/progress";
 import { validTonic } from "../engine/tonic/progress";
 import { flightStatuses } from "../content/chapters/prologue";
 import { limits } from "../engine/exercises/sequence";
 import { isVariable, isOption } from "../content/chapters/variables";
 import { freshKirill } from "../world/kirill";
-import { exercises, ids } from "../content/book";
+import { isProgram } from "../content/chapters/programs";
+import { exercises, ids, pages } from "../content/book";
 import { initial, type Bookmark } from "../engine/bookReducer";
 export const key = "yes-book:book1:v1";
 export type Mode = "saved" | "memory" | "corrupt" | "unknown";
@@ -42,6 +44,17 @@ function valid(b: Bookmark) {
     )
   );
 }
+/** Прежние версии книги: разворот «На дорогу» и ответы с выбором из списка. */
+function migrate(b: Bookmark) {
+  const old = b as unknown as Record<string, unknown> | null;
+  if (!old || typeof old !== "object") return;
+  for (const field of ["page", "resume"])
+    if (old[field] === "road") old[field] = pages.P02.next;
+  const answers = old.answers;
+  if (answers && typeof answers === "object" && !Array.isArray(answers))
+    for (const id of Object.keys(answers))
+      if (isProgram(id)) delete (answers as Record<string, unknown>)[id];
+}
 function validKirill(k: unknown) {
   if (!k || typeof k !== "object" || Array.isArray(k)) return false;
   const state = k as Record<string, unknown>;
@@ -73,7 +86,10 @@ export function load(): { state: Bookmark; mode: Mode } {
   if (raw === null) return { state: initial, mode: "saved" };
   try {
     const b: Bookmark = JSON.parse(raw);
+    migrate(b);
     if (valid(b)) {
+      if (b.programs !== undefined && !validPrograms(b.programs))
+        delete b.programs;
       if (b.tonic !== undefined && !validTonic(b.tonic)) delete b.tonic;
       // Повреждённое исследование не должно стоить всего прогресса.
       if (b.kirill !== undefined && !validKirill(b.kirill)) delete b.kirill;

@@ -11,20 +11,61 @@
   align-items: center;
   text-align: center;
 }
+article.left {
+  flex: 1 0 auto;
+}
+.reread {
+  margin-top: auto;
+  margin-bottom: 1.5rem;
+}
 .figure {
-  display: grid;
-  width: min(50%, 250px);
-  aspect-ratio: 1;
+  position: relative;
+  width: 86%;
+  height: clamp(300px, 48dvh, 510px);
   mix-blend-mode: multiply;
 }
 .figure img {
-  grid-area: 1 / 1;
-  display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: contain;
 }
-.pose[data-standing="false"] {
-  opacity: 0;
+.bubbles {
+  position: absolute;
+  inset: 12% 7% auto auto;
+  width: 47%;
+}
+.bubble {
+  position: relative;
+  padding: 0.55em 0.8em;
+  border: 1px solid #936d39;
+  border-radius: 1em;
+  background: #fff4d9;
+  color: #35291f;
+  box-shadow: 0 2px 6px #38210f38;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24dvh;
+  overflow: auto;
+}
+.bubble[data-kind="thought"] {
+  border-radius: 2em;
+  font-style: italic;
+}
+.bubbles:has(.bubble)::after {
+  content: "";
+  position: absolute;
+  left: 14%;
+  top: calc(100% - 1px);
+  width: 15px;
+  height: 12px;
+  background: #fff4d9;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.bubbles:has([data-kind="thought"])::after {
+  top: calc(100% + 3px);
+  border-radius: 50%;
+  clip-path: none;
+  box-shadow: -10px 10px 0 -3px #fff4d9;
 }
 .stage {
   width: 74%;
@@ -38,8 +79,7 @@
   font-size: 0.85em;
 }
 .value,
-.action,
-.thought {
+.action {
   margin: 6px 0;
   white-space: pre-wrap;
 }
@@ -48,13 +88,6 @@
     24px Menlo,
     monospace;
   color: #714483;
-}
-.thought {
-  font-style: italic;
-  padding: 10px 18px;
-  border: 2px dashed #8d6a9a;
-  border-radius: 40%/50%;
-  background: #f1e8ee;
 }
 .egg {
   color: #8d342c;
@@ -80,8 +113,16 @@
   white-space: pre-line;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .pose {
-    transition: opacity 180ms ease-out;
+  .figure img {
+    animation: reveal 180ms ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.6;
+    }
+    to {
+      opacity: 1;
+    }
   }
 }
 @media (max-width: 1099px) {

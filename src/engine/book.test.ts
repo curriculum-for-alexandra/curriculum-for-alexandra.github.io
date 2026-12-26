@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { say, juggle, greet, cats } from "./exercises";
+import { say, greet, cats } from "./exercises";
 import { bookReducer, initial } from "./bookReducer";
 it("keeps the first own line, never a demonstration", () => {
   const first = '  «Мы» "А"\n<b>  ';
@@ -16,11 +16,6 @@ it("keeps the first own line, never a demonstration", () => {
   }
   expect(b.ticketLine).toBe(first);
   expect(say("Привет!", false).ticketLine).toBe("Привет!");
-});
-it("checks both events", () => {
-  expect(juggle(["stop", "stop"]).ok).toBe(false);
-  expect(juggle(["stop", "juggle"]).ok).toBe(false);
-  expect(juggle(["juggle", "stop"]).ok).toBe(true);
 });
 for (const a of cats)
   for (const b of cats)

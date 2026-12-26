@@ -18,17 +18,22 @@ export interface WorldMember {
 }
 export interface WorldProperty<S> extends WorldMember {
   type: ValueType;
-  read: (state: S) => string | number | boolean;
+  read: (state: S) => Scalar;
+  /** Есть только у свойств, доступных для записи. Ошибку объясняет Error. */
+  write?: (state: S, value: Scalar) => S;
+  /** Чтение тоже может быть событием сцены. */
+  observe?: (state: S) => S;
 }
-export interface WorldMethod extends WorldMember {
+export interface WorldMethod<S = unknown> extends WorldMember {
   parameters: WorldParameter[];
   returns: "void" | ValueType;
   perform?: (text: string) => Scalar;
+  change?: (state: S, value?: Scalar) => S;
 }
 export interface WorldObject<S> {
   name: string;
   properties: WorldProperty<S>[];
-  methods: WorldMethod[];
+  methods: WorldMethod<S>[];
 }
 export function membersOn<S>(
   object: WorldObject<S>,

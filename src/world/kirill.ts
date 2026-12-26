@@ -1,5 +1,6 @@
 // Единственный список того, что умеет объект kirill. Его читают
 // автодополнение, разбор команд, консоль браузера и справочник.
+import { speak } from "../content/chapters/programs";
 import type { WorldMethod, WorldObject } from "./types";
 
 export const character = { name: "Кирилл", age: 33 };
@@ -40,12 +41,13 @@ export const freshKirill: KirillState = {
   demo: false,
 };
 
+type Method = WorldMethod<KirillState>;
 const method = (
   name: string,
   description: string,
-  pages: WorldMethod["pages"] = ["P01"],
-  parameters: WorldMethod["parameters"] = [],
-): WorldMethod => ({
+  pages: Method["pages"] = ["P01"],
+  parameters: Method["parameters"] = [],
+): Method => ({
   name,
   description,
   pages,
@@ -84,6 +86,13 @@ export const kirill: WorldObject<KirillState> = {
       pages: ["P01"],
       read: () => true,
     },
+    {
+      name: "canJuggle",
+      description: "Умеет ли жонглировать",
+      type: "boolean",
+      pages: ["P02"],
+      read: () => true,
+    },
   ],
   methods: [
     method("standUp", "Встать"),
@@ -96,8 +105,24 @@ export const kirill: WorldObject<KirillState> = {
     ),
     method("think", "Подумать"),
     method("lookAround", "Оглядеться"),
-    method("juggle", "Жонглировать", ["P02"]),
-    method("stop", "Остановиться", ["P02"]),
+    method("startJuggle", "Начать жонглировать", ["P02"]),
+    method("stopJuggle", "Прекратить жонглировать", ["P02"]),
+    {
+      ...method(
+        "sayInStyle",
+        "Сказать в выбранном стиле",
+        ["V01"],
+        [
+          {
+            name: "style",
+            type: "string",
+            insert: "expression",
+            description: "Стиль речи",
+          },
+        ],
+      ),
+      perform: speak,
+    },
     {
       ...method("listenToJazz", "Слушать джаз", ["I01", "I02"]),
       consoleOnly: ["I01"],

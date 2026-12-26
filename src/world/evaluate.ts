@@ -3,7 +3,9 @@ import { cats } from "../engine/exercises";
 import { type Entry, type Environment, strings, variable } from "./scene";
 import type { Scalar, ValueType } from "./types";
 
-function fail(message = "Такую запись здесь пока нельзя проверить."): never {
+export function fail(
+  message = "Такую запись здесь пока нельзя проверить.",
+): never {
   throw new Error(message);
 }
 function bounded(value: Scalar): Scalar {
@@ -42,7 +44,7 @@ export type Evaluation = { results: Result[] } | { error: string };
 const typeOf = (v: Scalar) => typeof v as ValueType;
 
 // Each run owns a private map. No object references or callable values enter it.
-class Run {
+export class Run {
   locals = new Map<string, Scalar>();
   declared = new Set<string>();
   constants = new Set<string>();
@@ -53,7 +55,11 @@ class Run {
     readonly cat?: string,
     readonly mode: "run" | "infer" | "validate" | "draft" = "run",
   ) {}
-  resolve(name: string) {
+  /** Учебные сцены могут разрешить настоящие преобразования типов. */
+  operate(op: string, a: Scalar, b: Scalar): Scalar {
+    return operation(op, a, b);
+  }
+  resolve(name: string): Entry {
     if (this.locals.has(name)) return variable(name, this.locals.get(name));
     if (this.declared.has(name)) fail("Сначала задай значение «" + name + "».");
     return (
@@ -121,7 +127,7 @@ class Run {
         break;
       }
       case "BinaryExpression":
-        return operation(
+        return this.operate(
           node.operator,
           this.expr(node.left),
           this.expr(node.right),
@@ -196,7 +202,7 @@ class Run {
       if (!["=", "-=", "+=", "*="].includes(operator)) fail();
       this.locals.set(
         left.name,
-        operator === "=" ? v : operation(operator[0], old, v),
+        operator === "=" ? v : this.operate(operator[0], old, v),
       );
       return;
     }

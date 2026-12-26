@@ -1,5 +1,6 @@
 import { parse } from "acorn";
 import type { Page } from "../content/book";
+import { isVariable } from "../content/chapters/variables";
 import { draftLocals, evaluate } from "./evaluate";
 import { scene, variable, type SceneState, type Environment } from "./scene";
 
@@ -14,15 +15,11 @@ export function workshop(
   const saved = draftLocals(fallback ?? "", base);
   let stale = false;
   const values = { ...state };
-  if (page.startsWith("V")) {
+  if (isVariable(page)) {
     for (const [name, entry] of base.names) {
       if (entry.kind !== "variable") continue;
       const value = locals.get(name);
-      if (
-        value !== undefined &&
-        (typeof value === entry.type ||
-          (name === "jugglingItems" && typeof value === "number"))
-      ) {
+      if (value !== undefined && typeof value === entry.type) {
         Object.assign(values, { [name]: value });
       } else {
         stale = true;

@@ -12,23 +12,20 @@ for (const id of Object.keys(variableTasks)) {
     });
 }
 it("distinguishes types and preserves const", () => {
-  expect(runVariable("V02", '"3"').items).toBe("3");
-  expect(runVariable("V02", "3").items).toBe(3);
-  expect(runVariable("V02", "2").items).toBe(2);
   expect(runVariable("V04", 'nickname = "Саша"').energy).toBe(70);
   expect(runVariable("V04", "energy = 80").energy).toBe(80);
-  expect(() => runVariable("V03", '"false"')).toThrow(RangeError);
+  expect(() => runVariable("V04", "energy = 90")).toThrow(RangeError);
 });
 it("keeps the last experiment and earlier success after a skip", () => {
-  let b = bookReducer(initial, { type: "skip", id: "V03" });
-  for (const choice of ["false", "true"])
+  let b = bookReducer(initial, { type: "skip", id: "V04" });
+  for (const choice of ["energy = 80", 'nickname = "Саша"'])
     b = bookReducer(b, {
       type: "run",
-      id: "V03",
-      result: runVariable("V03", choice),
+      id: "V04",
+      result: runVariable("V04", choice),
     });
-  expect(b.answers?.V03).toBe("true");
-  expect(b.glossary).toEqual(["V03"]);
-  expect(b.done).toEqual(["V03"]);
+  expect(b.answers?.V04).toBe('nickname = "Саша"');
+  expect(b.glossary).toEqual(["V04"]);
+  expect(b.done).toEqual(["V04"]);
   expect(b.skipped).toEqual([]);
 });

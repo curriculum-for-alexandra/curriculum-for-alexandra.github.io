@@ -43,7 +43,11 @@ describe("context", () => {
     "kirill.unknown",
   ])("no menu in %s", (code) => expect(names(code, scene("I01"))).toEqual([]));
   it("uses the page and mode", () => {
-    expect(names("kirill.", scene("P02"))).toEqual(["juggle", "stop"]);
+    expect(names("kirill.", scene("P02"))).toEqual([
+      "canJuggle",
+      "startJuggle",
+      "stopJuggle",
+    ]);
     expect(names("kirill.", scene("P02", true))).toContain("think");
     expect(names("kirill.", scene("I01"))).toEqual(["say"]);
     expect(names("if (cat.", scene("I01"))).toEqual(["name"]);
@@ -194,9 +198,9 @@ describe("experiments", () => {
     expect(run("kirill.think()", scene("P02", true))[0]).toContain(
       "критической массы",
     );
-    expect(separate("kirill.stop();kirill.juggle()", scene("P02", true))).toBe(
-      false,
-    );
+    expect(
+      separate("kirill.stopJuggle();kirill.startJuggle()", scene("P02", true)),
+    ).toBe(false);
   });
   it("projects completed strings, skips partial code and keeps actions inert", () => {
     const { env } = workshop(
@@ -208,28 +212,21 @@ describe("experiments", () => {
     expect(env.names.has("incomplete")).toBe(false);
     const preview = scene("P02", true);
     let calls = 0;
-    preview.names.get("kirill")!.members![0].invoke = () => ++calls;
-    expect(separate("kirill.juggle()", preview)).toBe(true);
-    expect(names("const x=kirill.juggle(); x.", preview)).toEqual([]);
+    preview.names
+      .get("kirill")!
+      .members!.find((m) => m.name === "startJuggle")!.invoke = () => ++calls;
+    expect(separate("kirill.startJuggle()", preview)).toBe(true);
+    expect(names("const x=kirill.startJuggle(); x.", preview)).toEqual([]);
     expect(calls).toBe(0);
   });
   it("keeps types and fallback explicit", () => {
-    for (const v of [3, "3"]) {
-      const code = "let jugglingItems=" + JSON.stringify(v);
-      const { env } = workshop("V02", {}, code);
-      expect(run("kirill.jugglingItems", env)).toEqual([v]);
-      expect(names(code + "\njugglingItems.", scene("V02"))).toHaveLength(
-        v === 3 ? 0 : 4,
-      );
-    }
-    const previous = workshop(
-      "V03",
-      {},
-      "let isTalking=",
-      "let isTalking=false",
-    );
+    for (const v of [3, "3"])
+      expect(
+        names("let a=" + JSON.stringify(v) + "\na.", scene("V02")),
+      ).toHaveLength(v === 3 ? 0 : 4);
+    const previous = workshop("V04", {}, "let energy=", "let energy=80");
     expect(previous.stale).toBe(true);
-    expect(run("kirill.isTalking", previous.env)).toEqual([false]);
+    expect(run("alexandra.energy", previous.env)).toEqual([80]);
     const draft = workshop(
       "V04",
       {},

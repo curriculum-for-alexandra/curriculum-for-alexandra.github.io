@@ -1,0 +1,77 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 34px;
+}
+.controls button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+/* Кадры лежат друг на друге, поэтому при смене ничего не сдвигается. */
+.frames {
+  display: grid;
+  width: min(78%, 41dvh);
+  aspect-ratio: 1;
+  /* Бумага на рисунке растворяется в странице, рамка остаётся целой. */
+  mask:
+    linear-gradient(90deg, #0000, #000 3% 97%, #0000),
+    linear-gradient(#0000, #000 2% 97%, #0000);
+  mask-composite: intersect;
+}
+.frames img {
+  grid-area: 1/1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.frames img[data-shown="true"] {
+  opacity: 1;
+}
+.text {
+  width: 76%;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.32;
+}
+.text pre,
+.joke code {
+  font:
+    0.86em/1.5 Menlo,
+    monospace;
+}
+.text pre {
+  margin: 0.2em 0 0.45em 1.2em;
+  white-space: pre-wrap;
+}
+.reaction {
+  margin-top: 0.8em;
+  font-size: clamp(17px, 1.45vw, 21px);
+  text-align: center;
+}
+.reaction pre {
+  margin-left: 0;
+}
+.nudge {
+  color: #144e45;
+  font-style: italic;
+}
+.joke {
+  text-wrap: balance;
+  margin-top: 0.7em;
+  color: #8d342c;
+  font-style: italic;
+}
+.joke code {
+  font-style: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frames img {
+    transition: opacity 600ms ease-in-out;
+  }
+}
+@media (max-width: 1099px) {
+  .frames {
+    width: min(78%, 420px);
+  }
+}

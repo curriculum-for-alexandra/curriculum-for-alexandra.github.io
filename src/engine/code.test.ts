@@ -18,9 +18,11 @@ it("reads only a single literal speech command", () => {
 });
 it("normalizes JS formatting without changing value types", () => {
   const code = inspect(
-    "let jugglingItems=3; // здесь число\ntypeof jugglingItems;",
+    "const nickname='Йес';let energy=70;energy=80; // здесь не строка",
   );
   if ("error" in code) throw Error(code.error);
-  expect(code.matches(variableCode("V02", "3"))).toBe(true);
-  expect(code.matches(variableCode("V02", '"3"'))).toBe(false);
+  expect(code.matches(variableCode("V04", "energy = 80"))).toBe(true);
+  expect(code.matches('const nickname="Йес";let energy=70;energy="80"')).toBe(
+    false,
+  );
 });

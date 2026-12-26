@@ -10,6 +10,7 @@ import { Editor } from "./Editor";
 import { evaluate, type Evaluation } from "../world/evaluate";
 import { separate, workshop } from "../world/workshop";
 import { type SceneState, scene } from "../world/scene";
+import { isVariable } from "../content/chapters/variables";
 import s from "./Editor.module.css";
 import b from "./Book.module.css";
 
@@ -203,7 +204,7 @@ export function LessonEditor({
                 : "Для недостающих данных взяты исходные значения."}
             </p>
           )}
-          {page.startsWith("V") && (
+          {isVariable(page) && (
             <small>
               CosmoScript передаёт персонажу результат упражнения, а в
               JavaScript у переменной самой по себе такой связи нет.

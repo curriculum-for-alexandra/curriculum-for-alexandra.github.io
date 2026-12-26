@@ -9,10 +9,9 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import { pages, type Page } from "./content/book";
-import { conversation } from "./content/chapters/prologue";
 import { bookReducer, initial } from "./engine/bookReducer";
 import { load, save } from "./storage/bookmark";
-import { plates } from "./art/plates";
+import { mandarins, plates } from "./art/plates";
 import { preload } from "react-dom";
 import { Spread } from "./ui/Spread";
 import s from "./ui/Book.module.css";
@@ -21,7 +20,7 @@ import { Contents, Glossary } from "./ui/ReaderPanels";
 import { connect } from "./bridge/console";
 import { isVariable } from "./content/chapters/variables";
 const loaded = load();
-type Panel = "Оглавление" | "Справочник" | "В салоне" | "Стереть закладку";
+type Panel = "Оглавление" | "Справочник" | "Стереть закладку";
 function App() {
   const [book, send] = useReducer(bookReducer, loaded.state);
   const dispatch = useCallback((action: Parameters<typeof bookReducer>[1]) => {
@@ -41,6 +40,10 @@ function App() {
   } else if (page === "airport") preload(plates.bench.src, { as: "image" });
   else if (page === "bench") preload(plates.cosmo.src, { as: "image" });
   else if (page === "cosmo") preload(plates.road.src, { as: "image" });
+  else if (page === "P01") preload(mandarins.gift.src, { as: "image" });
+  else if (page === "P02") preload(plates.mandarin.src, { as: "image" });
+  else if (page === "V02") preload(plates.monastery.src, { as: "image" });
+  else if (page === "V01") preload(plates.musicOn.src, { as: "image" });
   useLayoutEffect(() => {
     if (page === "cover") return connect(page, () => {});
   }, [page]);
@@ -123,14 +126,12 @@ function App() {
           book={book}
           key={page}
           page={page}
-          ticket={book.ticketLine}
           saved={isVariable(page) ? book.answers?.[page] : undefined}
           completed={book.done.some((x) => x === page)}
           go={go}
           dispatch={dispatch}
           contents={contents}
           glossary={() => show("Справочник")}
-          listen={() => show("В салоне")}
         />
       )}
       <dialog
@@ -149,8 +150,6 @@ function App() {
           </>
         )}
         {panel === "Справочник" && <Glossary book={book} go={go} />}
-        {panel === "В салоне" &&
-          conversation.map((line) => <p key={line}>{line}</p>)}
         {panel === "Стереть закладку" ? (
           <>
             <p>
@@ -166,7 +165,7 @@ function App() {
               <button onClick={confirmReset}>Стереть закладку</button>
             )}
             <button className={s.primary} onClick={closePanel}>
-              {panel === "В салоне" ? "Вернуться в салон" : "Закрыть"}
+              Закрыть
             </button>
           </div>
         )}

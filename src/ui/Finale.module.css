@@ -70,15 +70,6 @@
 .checked {
   background: #e4cb974f;
 }
-.blank {
-  width: 70%;
-  height: 65px;
-  background: #ffeed0;
-  border: 1px dashed #ba8a55;
-  box-shadow: 1px 2px 5px #55331155;
-  margin: 10px auto;
-  transform: rotate(-3deg);
-}
 
 @media (min-width: 1100px) {
   .left:has(> div > img) img {
@@ -103,9 +94,6 @@
 }
 .flight p {
   line-height: 1.4;
-}
-.flight .blank {
-  height: 42px;
 }
 
 .actions .return {

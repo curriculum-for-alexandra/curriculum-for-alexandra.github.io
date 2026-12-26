@@ -11,6 +11,14 @@ export function Rule() {
     </div>
   );
 }
+export function Halves({ label }: { label: string }) {
+  return (
+    <div className={s.halves} role="img" aria-label={label}>
+      <i />
+      <i />
+    </div>
+  );
+}
 export function Paragraphs({ lines }: { lines: string[] }) {
   return lines.map((line) => <p key={line}>{line}</p>);
 }

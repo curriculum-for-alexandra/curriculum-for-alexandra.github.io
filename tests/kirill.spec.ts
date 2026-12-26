@@ -64,6 +64,55 @@ test("discover, complete with keyboard and mouse, then speak", async ({
   expect(state.ticketLine).toBe("А вы любите Параджанова?");
 });
 
+test("illustrates each command and comments only on the first actual seat change", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const editor = await openP01(page);
+  const run = async (code: string) => {
+    await editor.fill(code);
+    await editor.press("Control+Enter");
+    await idle(page);
+  };
+  const question = page.getByText(/Физкультурник/);
+  await run("kirill.sitDown()");
+  await expect(question).toHaveCount(0);
+  await run("kirill.standUp()");
+  await run("kirill.sitDown()");
+  await expect(question).toBeVisible();
+  await run("kirill.standUp()");
+  await run("kirill.sitDown()");
+  await expect(question).toHaveCount(0);
+  for (const alt of [
+    "Кирилл смотрит в окно маршрутки",
+    "Кирилл смотрит, как Александра читает книгу",
+    "Золотая коза на брошке подмигивает Кириллу",
+    "Кирилл смотрит в окно маршрутки",
+  ]) {
+    await run("kirill.lookAround()");
+    await expect(page.getByAltText(alt)).toHaveJSProperty("complete", true);
+    expect(
+      await page
+        .getByAltText(alt)
+        .evaluate((el) => (el as HTMLImageElement).naturalWidth),
+    ).toBeGreaterThan(0);
+  }
+  await run("kirill.think()");
+  await expect(
+    page
+      .locator('[data-kind="thought"]')
+      .filter({ hasText: "Корпускулярно-волновой дуализм." }),
+  ).toBeVisible();
+  await page.screenshot({ path: "screenshots/p01-think-1280.png" });
+  await run('kirill.say("За окном горы!")');
+  await expect(page.locator('[data-kind="speech"]')).toHaveText(
+    "За окном горы!",
+  );
+  await expect(page.getByAltText("Кирилл говорит")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Послушать/ })).toHaveCount(0);
+  await page.screenshot({ path: "screenshots/p01-say-1280.png" });
+});
+
 test("draft, eggs and old bookmarks survive reload", async ({ page }) => {
   const editor = await openP01(page);
   await editor.fill("kirill.look");

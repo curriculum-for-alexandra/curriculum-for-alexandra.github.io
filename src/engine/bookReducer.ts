@@ -1,4 +1,6 @@
 import type { Progress, TonicProgress } from "./tonic/progress";
+import type { ProgramProgress, Programs } from "./exercises/progress";
+import type { ProgramId } from "../content/chapters/programs";
 import type { TonicId } from "../content/chapters/tonic";
 import { flightStatuses } from "../content/chapters/prologue";
 import { isVariable, type VariableId } from "../content/chapters/variables";
@@ -12,6 +14,7 @@ export type Bookmark = {
   flightUpdate?: number;
   spellsOpen?: boolean;
   tonic?: TonicProgress;
+  programs?: Programs;
   kirill?: KirillState;
   done: Exercise[];
   skipped: Exercise[];
@@ -36,6 +39,13 @@ export const initial: Bookmark = {
 };
 type Action =
   | {
+      type: "program";
+      id: ProgramId;
+      progress: ProgramProgress;
+      ran?: boolean;
+      success?: boolean;
+    }
+  | {
       type: "tonic";
       id: TonicId;
       progress: Progress;
@@ -57,10 +67,13 @@ const add = <T>(list: T[], id: T) => Array.from(new Set([...list, id]));
 export function bookReducer(state: Bookmark, a: Action): Bookmark {
   switch (a.type) {
     case "tonic":
+    case "program":
       if (state.page !== a.id) return state;
       return {
         ...state,
-        tonic: { ...state.tonic, [a.id]: a.progress },
+        ...(a.type === "tonic"
+          ? { tonic: { ...state.tonic, [a.id]: a.progress } }
+          : { programs: { ...state.programs, [a.id]: a.progress } }),
         glossary: a.ran ? add(state.glossary, a.id) : state.glossary,
         done: a.success ? add(state.done, a.id) : state.done,
         skipped: a.success
@@ -135,7 +148,7 @@ export function bookReducer(state: Bookmark, a: Action): Bookmark {
         skipped: a.result.ok
           ? state.skipped.filter((id) => id !== a.id)
           : state.skipped,
-        // Билет хранит самую первую собственную реплику.
+        // Самую первую собственную реплику Кирилл повторит в развилке.
         ticketLine: state.ticketLine ?? a.result.ticketLine,
       };
   }

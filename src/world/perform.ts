@@ -44,6 +44,7 @@ export function perform(
       reaction.text = state.standing ? lines.sit : lines.alreadySitting;
       if (state.standing) {
         next.standing = false;
+        if (!state.satOnce) reaction.comment = lines.athlete;
         next.satOnce = true;
         next.cycles = state.cycles + 1;
         if (next.cycles >= 3 && !found.includes("F04")) egg = "F04";
@@ -74,6 +75,6 @@ export function perform(
       };
       break;
   }
-  if (egg) reaction.egg = egg === "F04" ? lines.athlete : lines.observer;
+  if (egg === "F05") reaction.egg = lines.observer;
   return { state: { ...next, reaction }, egg };
 }

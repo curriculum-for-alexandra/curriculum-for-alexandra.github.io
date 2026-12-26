@@ -409,48 +409,6 @@ aside,
 .board b {
   color: #ffa579;
 }
-.oranges {
-  position: relative;
-  width: 66%;
-  margin: -6% auto 0;
-}
-.oranges i {
-  position: absolute;
-  left: 22%;
-  bottom: 41%;
-  width: 17%;
-  aspect-ratio: 1.1;
-  border-radius: 48%;
-  background: radial-gradient(circle at 38% 24%, #ffdb67, #fc8518 43%, #a43805);
-  box-shadow: inset -3px -3px 6px #a4350470;
-  transition: transform 0.42s cubic-bezier(0.45, 0, 0.75, 0.35);
-}
-.oranges i:before {
-  content: "";
-  position: absolute;
-  left: 45%;
-  top: -10%;
-  width: 46%;
-  height: 22%;
-  border-radius: 100% 0;
-  background: #206247;
-}
-.oranges i + i {
-  left: 41%;
-}
-.oranges i:last-child {
-  left: 60%;
-}
-.oranges[data-air="true"] i {
-  transition-timing-function: cubic-bezier(0.25, 0.65, 0.55, 1);
-  transform: translateY(-85%);
-}
-.oranges[data-air="true"] i + i {
-  transform: translateY(-190%);
-}
-.oranges[data-air="true"] i:last-child {
-  transform: translateY(-65%);
-}
 dialog {
   width: min(550px, 94%);
   max-height: 85svh;
@@ -696,22 +654,6 @@ dialog hr {
   padding-top: 12px;
   margin-top: 14px;
 }
-.types {
-  margin-inline: -6%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  line-height: 1.8;
-  color: #144e45;
-  font-size: 16px;
-}
-.types code {
-  font-size: 15px;
-  background: #f2e3c5;
-  padding: 2px 7px;
-}
 .passenger {
   width: 85%;
   margin: 12px auto;
@@ -748,36 +690,6 @@ dialog hr {
   height: 100%;
   background: #144e45;
   transition: width 0.4s;
-}
-.replay {
-  position: relative;
-  min-height: 44px;
-}
-.replay > span {
-  position: absolute;
-  left: 6%;
-  bottom: 100%;
-  color: #faeed4;
-  background: #102831;
-  border-radius: 4px;
-  line-height: 1.5;
-  font-size: 16px;
-  font-style: italic;
-  padding: 2px 12px;
-}
-.replay strong {
-  font: italic 90px Georgia;
-  color: #8d342c;
-}
-.replay .oranges {
-  margin: 0 auto;
-  width: 56%;
-}
-.replay:has(.oranges) {
-  padding-top: 15%;
-}
-.replay .oranges i {
-  transition: none;
 }
 .halves {
   display: flex;
@@ -855,25 +767,9 @@ dialog hr {
   margin-inline: -7%;
   text-wrap: balance;
 }
-.replay .oranges[data-air="true"] i {
-  animation: toss 0.6s ease-out;
-}
-@keyframes toss {
-  from {
-    transform: translateY(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .replay .oranges[data-air="true"] i {
-    animation: none;
-  }
-}
 @media (max-width: 760px) {
   .dialogActions {
     gap: 8px;
-  }
-  .types {
-    margin: 0;
   }
 }
 .envelope {
@@ -1057,7 +953,6 @@ dialog hr {
   .speech,
   .feedback,
   .story p,
-  .types,
   .halves {
     animation: appear 250ms var(--ease);
   }

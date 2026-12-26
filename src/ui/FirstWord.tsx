@@ -35,11 +35,10 @@ type Props = {
   book: Bookmark;
   dispatch: Dispatch<Parameters<typeof bookReducer>[1]>;
   go: (page: Page) => void;
-  listen: () => void;
 };
 const start = "kirill";
 
-export function FirstWord({ heading, book, dispatch, go, listen }: Props) {
+export function FirstWord({ heading, book, dispatch, go }: Props) {
   const done = book.done.includes("P01");
   const state: KirillState = book.kirill ?? {
     ...freshKirill,
@@ -167,25 +166,19 @@ export function FirstWord({ heading, book, dispatch, go, listen }: Props) {
   return (
     <Sheets heading={heading}>
       <article className={s.left}>
-        <KirillFigure standing={state.standing} />
+        <KirillFigure state={state} />
         <div className={s.stage} aria-live="polite">
           {reaction && (
             <>
               <code>{reaction.code}</code>
-              <div
-                className={
-                  reaction.kind === "speech"
-                    ? b.speech
-                    : reaction.kind === "thought"
-                      ? s.thought
-                      : reaction.kind === "value"
-                        ? s.value
-                        : s.action
-                }
-                data-kind={reaction.kind}
-              >
-                {reaction.text}
-              </div>
+              {(reaction.kind === "action" || reaction.kind === "value") && (
+                <div
+                  className={reaction.kind === "value" ? s.value : s.action}
+                  data-kind={reaction.kind}
+                >
+                  {reaction.text}
+                </div>
+              )}
               {reaction.comment && <p>{reaction.comment}</p>}
               {reaction.egg && <p className={s.egg}>{reaction.egg}</p>}
             </>
@@ -193,14 +186,6 @@ export function FirstWord({ heading, book, dispatch, go, listen }: Props) {
           {done && (
             <div className={s.ending}>
               <Paragraphs lines={ending} />
-              <button
-                onClick={(e) => {
-                  e.currentTarget.focus();
-                  listen();
-                }}
-              >
-                Послушать, о чём они говорили
-              </button>
             </div>
           )}
         </div>
@@ -209,7 +194,10 @@ export function FirstWord({ heading, book, dispatch, go, listen }: Props) {
             <Paragraphs lines={hints.slice(0, hint)} />
           </aside>
         )}
-        <button onClick={() => smooth(() => setReread(true))}>
+        <button
+          className={s.reread}
+          onClick={() => smooth(() => setReread(true))}
+        >
           Перечитать сцену
         </button>
       </article>

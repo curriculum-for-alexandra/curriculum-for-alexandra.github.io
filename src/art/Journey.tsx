@@ -20,7 +20,11 @@ export function Journey({
         ? plates.sky
         : stage === "memory"
           ? plates.coffee
-          : plates.road;
+          : stage === "V02"
+            ? plates.mandarin
+            : stage === "V01"
+              ? plates.monastery
+              : plates.road;
   return (
     <div className={s.plate}>
       {status ? (

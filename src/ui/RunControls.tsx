@@ -12,6 +12,8 @@ type Controls = {
   skip: () => void;
   advance: () => void;
   preset: (solved: boolean) => void;
+  /** Подпись кнопки, которая возвращает исходное состояние. */
+  restart?: string;
 };
 export function RunControls({
   nextStep,
@@ -22,8 +24,12 @@ export function RunControls({
   skip,
   advance,
   preset,
+  restart = "Вернуть пример",
 }: Controls) {
   const [hint, setHint] = useState(0);
+  const { hints } = tasks[id];
+  // Длинный ряд подсказок не помещается на странице: оставляем последнюю.
+  const first = hints.length > 2 ? Math.max(0, hint - 1) : 0;
   function apply(solved: boolean) {
     setHint(0);
     preset(solved);
@@ -31,9 +37,7 @@ export function RunControls({
   return (
     <>
       <div>
-        <button onClick={() => smooth(() => apply(false))}>
-          Вернуть пример
-        </button>
+        <button onClick={() => smooth(() => apply(false))}>{restart}</button>
         {result && <button onClick={() => smooth(run)}>Ещё раз</button>}
       </div>
       <button
@@ -60,10 +64,18 @@ export function RunControls({
       <div className={s.secondary}>
         <button
           onClick={() =>
-            smooth(() => (hint === 2 ? apply(true) : setHint(hint + 1)))
+            smooth(() =>
+              hint === hints.length
+                ? apply(true)
+                : setHint((shown) => Math.min(shown + 1, hints.length)),
+            )
           }
         >
-          {["Подсказка", "Ещё подсказка", "Показать решение"][hint]}
+          {hint === 0
+            ? "Подсказка"
+            : hint < hints.length
+              ? "Ещё подсказка"
+              : "Показать решение"}
         </button>
         <span>·</span>
         <button onClick={skip}>Пропустить</button>
@@ -71,7 +83,7 @@ export function RunControls({
       <div aria-live="polite">
         {hint > 0 && (
           <aside>
-            {tasks[id].hints.slice(0, hint).map((line) => (
+            {hints.slice(first, hint).map((line) => (
               <p key={line}>{line}</p>
             ))}
           </aside>

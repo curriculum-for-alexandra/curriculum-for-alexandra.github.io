@@ -1,0 +1,55 @@
+/* Оба рисунка лежат друг на друге, поэтому при смене ничего не сдвигается. */
+.frames {
+  display: grid;
+}
+.frames img {
+  grid-area: 1/1;
+  opacity: 0;
+}
+.frames img[data-shown="true"] {
+  opacity: 1;
+}
+.dial {
+  display: grid;
+  grid-template-columns: auto auto 1fr 2.2em;
+  align-items: center;
+  gap: 10px;
+  width: 87%;
+  margin: 2px auto 0;
+  padding: 3px 14px;
+  color: #ffebbc;
+  background: #132f35;
+  border: 3px double #b98a49;
+  border-radius: 5px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.dial > :last-child {
+  text-align: right;
+}
+.scale {
+  height: 5px;
+  background: #4a5a55;
+}
+.scale i {
+  display: block;
+  height: 100%;
+  background: #e6b859;
+}
+.dial[data-on="false"] {
+  color: #b9ad8f;
+}
+.dial[data-on="false"] .scale i {
+  background: #81795f;
+}
+.dial[data-on="false"] > :first-child {
+  text-decoration: line-through;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frames img {
+    transition: opacity 600ms ease-in-out;
+  }
+  .scale i {
+    transition: width 400ms ease-out;
+  }
+}
