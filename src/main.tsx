@@ -8,17 +8,17 @@ import {
   useRef,
 } from "react";
 import { createRoot } from "react-dom/client";
-import { pages, type Page } from "./content/book";
+import { isOutside, pages, type Page } from "./content/book";
 import { bookReducer, initial } from "./engine/bookReducer";
 import { load, save } from "./storage/bookmark";
 import { mandarins, plates } from "./art/plates";
 import { preload } from "react-dom";
+import { BackCover } from "./ui/BackCover";
 import { Spread } from "./ui/Spread";
 import s from "./ui/Book.module.css";
 
 import { Contents, Glossary } from "./ui/ReaderPanels";
 import { connect } from "./bridge/console";
-import { isVariable } from "./content/chapters/variables";
 const loaded = load();
 type Panel = "Оглавление" | "Справочник" | "Стереть закладку";
 function App() {
@@ -44,12 +44,17 @@ function App() {
   else if (page === "P02") preload(plates.mandarin.src, { as: "image" });
   else if (page === "V02") preload(plates.monastery.src, { as: "image" });
   else if (page === "V01") preload(plates.musicOn.src, { as: "image" });
+  else if (page === "V03") preload(plates.goat.src, { as: "image" });
+  else if (page === "V04") {
+    preload(plates.tbilisi.src, { as: "image" });
+    preload(plates.cover.src, { as: "image" });
+  }
   useLayoutEffect(() => {
-    if (page === "cover") return connect(page, () => {});
+    if (isOutside(page)) return connect(page, () => {});
   }, [page]);
   const go = (page: Page) => {
     const direction =
-      book.page === "cover" || page === "cover" || book.page === page
+      isOutside(book.page) || isOutside(page) || book.page === page
         ? "page"
         : pages[book.page].folio < pages[page].folio
           ? "forward"
@@ -106,10 +111,9 @@ function App() {
           <div>
             <div className={s.chapter}>Книга первая</div>
             <h1 tabIndex={-1}>
-              Чрезвычайные
-              <br /> происшествия госпожи <span>Ес</span> и некоторые
-              особенности
-              <br /> устройства мироздания
+              О роли парнокопытных
+              <br /> в устройстве мироздания, <small>или</small>{" "}
+              <small>Невероятные приключения госпожи</small> <span>Ес</span>
             </h1>
           </div>
           <div className={s.coverActions}>
@@ -121,12 +125,13 @@ function App() {
             </button>
           </div>
         </main>
+      ) : page === "farewell" ? (
+        <BackCover go={go} contents={contents} />
       ) : (
         <Spread
           book={book}
           key={page}
           page={page}
-          saved={isVariable(page) ? book.answers?.[page] : undefined}
           completed={book.done.some((x) => x === page)}
           go={go}
           dispatch={dispatch}

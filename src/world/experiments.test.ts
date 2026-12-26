@@ -1,13 +1,29 @@
 import { describe, it, expect } from "vitest";
 import { accept, complete } from "./complete";
 import { evaluate } from "./evaluate";
-import { scene, objectEntry } from "./scene";
+import { scene, objectEntry, variable } from "./scene";
 import { workshop, separate } from "./workshop";
 import type { WorldObject } from "./types";
 
 const names = (source: string, env = scene("C01"), caret = source.length) =>
   complete(source, caret, env.page, env)?.items.map((i) => i.name) ?? [];
-const run = (source: string, env = scene("V04", true)) => {
+// Строка, число и объект со свойствами, без привязки к развороту книги.
+function sample() {
+  const env = scene("C04", true);
+  const nickname = variable("nickname", "Ес");
+  env.names.set("nickname", nickname);
+  env.names.set("alexandra", {
+    name: "alexandra",
+    description: "",
+    kind: "object",
+    members: [
+      { ...nickname, kind: "property" },
+      { ...variable("energy", 70), kind: "property" },
+    ],
+  });
+  return env;
+}
+const run = (source: string, env = sample()) => {
   const out = evaluate(source, env);
   if ("error" in out) throw Error(out.error);
   return out.results.map((x) => x.value);
@@ -54,8 +70,8 @@ describe("context", () => {
     expect(names("kirill.", scene("I02"))).toEqual(["listenToJazz", "makePun"]);
     expect(names("alexandra.", scene("I02"))).toEqual(["read"]);
     expect(names("take", scene("I03"))).toEqual(["takeMinibus", "takePlane"]);
-    expect(names("alexandra.nickname.", scene("V04", true))).toHaveLength(4);
-    expect(names("alexandra.energy.", scene("V04", true))).toEqual([]);
+    expect(names("alexandra.nickname.", sample())).toHaveLength(4);
+    expect(names("alexandra.energy.", sample())).toEqual([]);
     expect(names("coffee.", scene("C01", true))).toEqual([]);
   });
   it("preserves arguments, suffix and newlines", () => {
@@ -141,12 +157,12 @@ describe("context", () => {
 });
 describe("experiments", () => {
   it.each([
-    ['const nickname="Йес"; nickname.length', 3],
+    ['const nickname="Ес"; nickname.length', 2],
     ['"😀".length', 2],
-    ["nickname.toLowerCase()", "йес"],
-    ["alexandra.nickname.toUpperCase()", "ЙЕС"],
-    ['nickname.includes("ес")', true],
-    ['nickname.includes("ЕС")', false],
+    ["nickname.toLowerCase()", "ес"],
+    ["alexandra.nickname.toUpperCase()", "ЕС"],
+    ['nickname.includes("с")', true],
+    ['nickname.includes("С")', false],
     ["let x=2; x-=1; x===1", true],
     ["let energy=3; energy=energy*2; energy", 6],
     ["!false && (true || false)", true],
@@ -170,14 +186,14 @@ describe("experiments", () => {
     "nickname.toUpperCase(1)",
     "nickname.includes(false)",
   ])("rejects %s", (src) =>
-    expect(evaluate(src, scene("V04", true))).toHaveProperty("error"),
+    expect(evaluate(src, sample())).toHaveProperty("error"),
   );
   it("reads scene values without spending or choosing", () => {
     const env = workshop(
       "C01",
       { mass: 15 },
       "const coffee=15; const ratio=16; let water=coffee*ratio",
-    ).env;
+    );
     expect(run("coffeeInfo.origin", env)).toEqual(["Эфиопия"]);
     expect(run("coffeeInfo.weight", env)).toEqual([15]);
     expect(run("water", env)).toEqual([240]);
@@ -188,7 +204,7 @@ describe("experiments", () => {
       ),
     ).toEqual([288]);
     expect(
-      run("shu", workshop("C02", { count: 1 }, "let shu=2; shu-=1").env),
+      run("shu", workshop("C02", { count: 1 }, "let shu=2; shu-=1")),
     ).toEqual([1]);
     expect(run("shu", scene("C03", true, { count: 0 }))).toEqual([0]);
     expect(run("bookOpen", scene("C04", true, { open: false }))).toEqual([
@@ -203,12 +219,12 @@ describe("experiments", () => {
     ).toBe(false);
   });
   it("projects completed strings, skips partial code and keeps actions inert", () => {
-    const { env } = workshop(
-      "V04",
+    const env = workshop(
+      "C04",
       {},
-      'const label="Йес".toUpperCase()\nlet incomplete=',
+      'const label="Ес".toUpperCase()\nlet incomplete=',
     );
-    expect(run("label", env)).toEqual(["ЙЕС"]);
+    expect(run("label", env)).toEqual(["ЕС"]);
     expect(env.names.has("incomplete")).toBe(false);
     const preview = scene("P02", true);
     let calls = 0;
@@ -219,19 +235,10 @@ describe("experiments", () => {
     expect(names("const x=kirill.startJuggle(); x.", preview)).toEqual([]);
     expect(calls).toBe(0);
   });
-  it("keeps types and fallback explicit", () => {
+  it("keeps types explicit", () => {
     for (const v of [3, "3"])
       expect(
         names("let a=" + JSON.stringify(v) + "\na.", scene("V02")),
       ).toHaveLength(v === 3 ? 0 : 4);
-    const previous = workshop("V04", {}, "let energy=", "let energy=80");
-    expect(previous.stale).toBe(true);
-    expect(run("alexandra.energy", previous.env)).toEqual([80]);
-    const draft = workshop(
-      "V04",
-      {},
-      'const nickname="Йес";let energy=70;nickname="Саша"',
-    );
-    expect(run("alexandra.nickname", draft.env)).toEqual(["Йес"]);
   });
 });

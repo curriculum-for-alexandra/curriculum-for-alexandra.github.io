@@ -98,8 +98,7 @@ test("first reading", async ({ page: original, context }, info) => {
     else {
       const code = await input.inputValue();
       const lines = code.split("\n");
-      if (code.startsWith("const nickname")) lines[2] = value;
-      else if (code.startsWith("const coffee"))
+      if (code.startsWith("const coffee"))
         lines[2] = "let water = coffee " + value + " ratio";
       else if (code.startsWith("hasCoffee"))
         lines[0] = "hasCoffee " + value + " bookOpen";
@@ -144,21 +143,30 @@ test("first reading", async ({ page: original, context }, info) => {
   await expect(page.getByText("— Молчу.")).toBeVisible();
   await snap("V03-result");
   await click("Продолжить");
+  await expect(page.getByText(/вислоухая коза/)).toBeVisible();
+  await snap("V04");
+  await click("Открыть на закладке");
+  await page.getByRole("textbox").fill(tasks.V04.example);
   await click("Выполнить");
-  await expect(page.getByText(/TypeError/)).toBeVisible();
-  await snap("V04-error");
-  await choose("energy = 80");
-  await expect(page.getByText(/→ 80/)).toBeVisible();
+  await expect(
+    page.getByText("До встречи, Ес!", { exact: true }),
+  ).toBeVisible();
   await snap("V04-result");
   await click("Справочник");
   await expect(page.getByRole("dialog").locator("section")).toHaveCount(6);
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: /Йес/ })
+    .getByRole("button", { name: /обстоятельства будущего/ })
     .scrollIntoViewIfNeeded();
   await snap("glossary");
-  await click("Закрыть");
-  await click("Перевернуть страницу");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Закрыть" })
+    .click();
+  await waitForTurn(page);
+  await click("Закрыть книгу");
+  await snap("farewell");
+  await click("Открыть следующую книгу");
   await expect(page.getByText(text, { exact: true })).toHaveCount(0);
   await click("Перейти к главе II");
   await snap("C01");
@@ -301,6 +309,7 @@ test("demo, keyboard, storage, skips and reset", async ({ page }) => {
   await click("Продолжить");
   await click("Пропустить");
   for (let i = 0; i < 4; i++) await click("Пропустить");
+  await click("Открыть следующую книгу");
   await click("Перейти к главе II");
   for (let i = 0; i < 14; i++) await click("Пропустить");
   const read = () =>
@@ -396,6 +405,7 @@ test("skip all, return to cats and solve with hints", async ({ page }) => {
   await click("Пропустить");
   await click("Пропустить");
   for (let i = 0; i < 4; i++) await click("Пропустить");
+  await click("Открыть следующую книгу");
   await click("Перейти к главе II");
   for (let i = 0; i < 14; i++) await click("Пропустить");
   await expect(page.getByText(/С Новым годом/)).toBeVisible();
@@ -552,6 +562,7 @@ test("memory only flight and letter with no ticket line", async ({ page }) => {
   await takeMinibus(page);
   for (let i = 0; i < 2; i++) await click("Пропустить");
   for (let i = 0; i < 4; i++) await click("Пропустить");
+  await click("Открыть следующую книгу");
   await click("Перейти к главе II");
   for (let i = 0; i < 13; i++) await click("Пропустить");
   const flight = page.getByRole("textbox");

@@ -145,7 +145,7 @@ describe("V03 editor", () => {
     expect(complete("marshrutka.", 11, "V02")).toBeNull();
   });
   it("a trial works on a copy", () => {
-    const { check } = trialFor("V03", "marshrutka.", freshBus);
+    const { check } = trialFor("V03", "marshrutka.", { bus: freshBus });
     expect(check("marshrutka.turnOffTheMusic()")).toEqual({
       results: [{ type: "action", value: "Музыка выключена, громкость 100." }],
     });

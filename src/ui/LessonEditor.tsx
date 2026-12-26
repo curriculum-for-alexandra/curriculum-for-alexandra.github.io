@@ -10,7 +10,6 @@ import { Editor } from "./Editor";
 import { evaluate, type Evaluation } from "../world/evaluate";
 import { separate, workshop } from "../world/workshop";
 import { type SceneState, scene } from "../world/scene";
-import { isVariable } from "../content/chapters/variables";
 import s from "./Editor.module.css";
 import b from "./Book.module.css";
 
@@ -23,7 +22,6 @@ type Props = ComponentProps<typeof Editor> & {
   };
   children: ReactNode;
   state?: SceneState;
-  fallback?: string;
   restore: () => void;
 };
 type Snapshot = {
@@ -44,7 +42,6 @@ export function LessonEditor({
   children,
   experiment,
   state = {},
-  fallback,
   restore,
 }: Props) {
   const field = useRef<HTMLTextAreaElement>(null);
@@ -85,15 +82,13 @@ export function LessonEditor({
       backup.current = snapshot();
     change(text);
   }
-  const { env, stale } = experiment
-    ? { env: experiment.env, stale: false }
-    : workshop(page, state, value, fallback);
+  const env = experiment?.env ?? workshop(page, state, value);
   function canTransfer() {
     if (experiment) return false;
     const original = backup.current;
     return separate(
       value,
-      original ? workshop(page, state, original.source, fallback).env : env,
+      original ? workshop(page, state, original.source) : env,
     );
   }
   const transfer = !!error && canTransfer();
@@ -197,19 +192,6 @@ export function LessonEditor({
               К заданию
             </button>
           </div>
-          {stale && (
-            <p>
-              {fallback
-                ? "Для недостающих данных взяты последние применённые значения."
-                : "Для недостающих данных взяты исходные значения."}
-            </p>
-          )}
-          {isVariable(page) && (
-            <small>
-              CosmoScript передаёт персонажу результат упражнения, а в
-              JavaScript у переменной самой по себе такой связи нет.
-            </small>
-          )}
         </div>
       ) : (
         <div className={s.try}>

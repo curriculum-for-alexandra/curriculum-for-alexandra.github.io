@@ -1,6 +1,5 @@
 import { parse, type Program } from "acorn";
 import { tasks } from "../content/book";
-import { variableTasks, type VariableId } from "../content/chapters/variables";
 import { evenings } from "./exercises/sequence";
 
 export const speechCode = (line: string) =>
@@ -28,12 +27,6 @@ export function eveningCode(index: number) {
     tasks.I02.example
   );
 }
-export function variableCode(id: VariableId, choice: string) {
-  const task = variableTasks[id];
-  if (id === "V04") return task.example.replace("energy = 80", choice);
-  return task.example.replace(task.options[0], choice);
-}
-
 // Compare syntax trees, never execute the source. Formatting, comments,
 // optional semicolons and the choice of string delimiter don't affect a match.
 function shape(program: Program) {

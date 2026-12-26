@@ -1,38 +1,14 @@
 import { parse } from "acorn";
 import type { Page } from "../content/book";
-import { isVariable } from "../content/chapters/variables";
 import { draftLocals, evaluate } from "./evaluate";
 import { scene, variable, type SceneState, type Environment } from "./scene";
 
-export function workshop(
-  page: Page,
-  state: SceneState,
-  source: string,
-  fallback?: string,
-) {
-  const base = scene(page, true, state);
-  const locals = draftLocals(source, base);
-  const saved = draftLocals(fallback ?? "", base);
-  let stale = false;
-  const values = { ...state };
-  if (isVariable(page)) {
-    for (const [name, entry] of base.names) {
-      if (entry.kind !== "variable") continue;
-      const value = locals.get(name);
-      if (value !== undefined && typeof value === entry.type) {
-        Object.assign(values, { [name]: value });
-      } else {
-        stale = true;
-        if (saved.has(name)) Object.assign(values, { [name]: saved.get(name) });
-      }
-    }
-  }
-  const env = scene(page, true, values);
-  for (const [name, value] of locals) {
+export function workshop(page: Page, state: SceneState, source: string) {
+  const env = scene(page, true, state);
+  for (const [name, value] of draftLocals(source, env))
     if (!env.names.has(name))
       env.names.set(name, variable(name, value, "Из задания"));
-  }
-  return { env, stale };
+  return env;
 }
 export function separate(source: string, env: Environment) {
   try {

@@ -3,7 +3,7 @@ import type { ProgramProgress, Programs } from "./exercises/progress";
 import type { ProgramId } from "../content/chapters/programs";
 import type { TonicId } from "../content/chapters/tonic";
 import { flightStatuses } from "../content/chapters/prologue";
-import { isVariable, type VariableId } from "../content/chapters/variables";
+import type { MeetingProgress } from "./exercises/meeting";
 import { pages, type Exercise, type Page } from "../content/book";
 import type { KirillState } from "../world/kirill";
 import type { Outcome, Steps } from "./exercises/sequence";
@@ -15,13 +15,13 @@ export type Bookmark = {
   spellsOpen?: boolean;
   tonic?: TonicProgress;
   programs?: Programs;
+  meeting?: MeetingProgress;
   kirill?: KirillState;
   done: Exercise[];
   skipped: Exercise[];
   glossary: Exercise[];
   secrets: ("F01" | "F02" | "F03" | "F04" | "F05")[];
   ticketLine?: string;
-  answers?: Partial<Record<VariableId, string>>;
   selectedCancelled: boolean;
   lastRunCancelled: boolean | null;
   steps: Steps;
@@ -38,6 +38,12 @@ export const initial: Bookmark = {
   steps: {},
 };
 type Action =
+  | {
+      type: "meeting";
+      progress: MeetingProgress;
+      ran?: boolean;
+      success?: boolean;
+    }
   | {
       type: "program";
       id: ProgramId;
@@ -68,18 +74,23 @@ export function bookReducer(state: Bookmark, a: Action): Bookmark {
   switch (a.type) {
     case "tonic":
     case "program":
-      if (state.page !== a.id) return state;
+    case "meeting": {
+      const id = a.type === "meeting" ? "V04" : a.id;
+      if (state.page !== id) return state;
       return {
         ...state,
         ...(a.type === "tonic"
           ? { tonic: { ...state.tonic, [a.id]: a.progress } }
-          : { programs: { ...state.programs, [a.id]: a.progress } }),
-        glossary: a.ran ? add(state.glossary, a.id) : state.glossary,
-        done: a.success ? add(state.done, a.id) : state.done,
+          : a.type === "program"
+            ? { programs: { ...state.programs, [a.id]: a.progress } }
+            : { meeting: a.progress }),
+        glossary: a.ran ? add(state.glossary, id) : state.glossary,
+        done: a.success ? add(state.done, id) : state.done,
         skipped: a.success
-          ? state.skipped.filter((id) => id !== a.id)
+          ? state.skipped.filter((other) => other !== id)
           : state.skipped,
       };
+    }
     case "reread":
       return {
         ...state,
@@ -139,10 +150,6 @@ export function bookReducer(state: Bookmark, a: Action): Bookmark {
         steps: { ...state.steps, ...a.result.steps },
         lastRunCancelled:
           a.id === "I03" ? state.selectedCancelled : state.lastRunCancelled,
-        answers:
-          isVariable(a.id) && a.result.choice
-            ? { ...state.answers, [a.id]: a.result.choice }
-            : state.answers,
         glossary: add(state.glossary, a.id),
         done: a.result.ok ? add(state.done, a.id) : state.done,
         skipped: a.result.ok

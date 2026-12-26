@@ -32,6 +32,8 @@ const images = new Set([
   "monastery",
   "musicon",
   "musicoff",
+  "goat",
+  "tbilisi",
 
   "sky",
   "coffee",

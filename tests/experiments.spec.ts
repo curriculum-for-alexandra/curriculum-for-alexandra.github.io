@@ -14,9 +14,13 @@ async function open(page: Page, id: Scene) {
       .first()
       .click();
   }
-  await expect(page.locator("h1")).toHaveText(pages[id].title);
+  await expect(page.locator("h1")).toHaveText(
+    id === "farewell" ? "Конец первой книги" : pages[id].title,
+  );
   const enter = page.getByRole("button", { name: "Заглянуть в книгу" });
   if (id === "P01" && (await enter.isVisible())) await enter.click();
+  const bookmark = page.getByRole("button", { name: "Открыть на закладке" });
+  if (id === "V04" && (await bookmark.isVisible())) await bookmark.click();
   const task = page.getByRole("button", { name: "Перейти к заданию" });
   if (
     (id === "V01" || id === "V02" || id === "V03") &&
@@ -37,7 +41,7 @@ test("all editors and isolated runs", async ({ page }) => {
     V01: ['kirill.sayInStyle("academic")', "поразительную сохранность"],
     V02: ["console.log(typeof mandarins)", '"string"'],
     V03: ["marshrutka.volume", "100"],
-    V04: ["alexandra.nickname.toUpperCase()", '"ЙЕС"'],
+    V04: ["typeof meeting.isConfirmed", '"boolean"'],
     C01: ["coffeeInfo.weight * ratio", "288"],
     C02: ["shu", "2"],
     C03: ["shu", "1"],
@@ -123,7 +127,7 @@ for (const [width, height] of [
     await page.goto("./");
     const examples = {
       P02: "kirill.",
-      V04: 'const nickname = "Йес"\nnickname.',
+      V04: 'let city = "Yerevan"\nmeeting.city = city\nkirill.',
       C01: "const coffeeWeight = 18\nconst coffeeRatio = 16\nlet water = cof",
       I02: "const hasBook = false\nconst hasMusic = true\nif (hasBook) {\n  alexandra.read()\n} else if (hasMusic) {\n  kirill.",
     };

@@ -1,0 +1,48 @@
+main.back {
+  width: min(100%, clamp(340px, 62vh, 580px));
+  grid-template-rows: 1fr auto;
+  isolation: isolate;
+  overflow: visible;
+  /* Корешок и страницы теперь с другой стороны. */
+  box-shadow:
+    -6px 2px #c29960,
+    -9px 3px #785333,
+    -13px 3px #113937,
+    0 16px 32px #0006;
+}
+main.back:before {
+  transform: scaleX(-1);
+}
+.leather {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 50%;
+  background: top/100% 200% no-repeat;
+  border-radius: 14px 14px 0 0;
+}
+.leather + .leather {
+  inset: calc(50% - 1px) 0 0;
+  transform: scaleY(-1);
+}
+main.back > .title {
+  align-self: center;
+  padding: 20cqw 12% 0;
+}
+main.back h1 {
+  font-size: 8.4cqw;
+  font-style: italic;
+  margin: 4cqw 0 3cqw;
+}
+.title p {
+  font-size: 4.4cqw;
+  color: #efbf71;
+}
+.actions {
+  padding: 0 12% 21cqw;
+}
+.actions > :first-child {
+  margin: 0 auto 2cqw;
+  padding: 7px 4cqw;
+  min-height: 44px;
+  font-size: clamp(16px, 4cqw, 20px);
+}

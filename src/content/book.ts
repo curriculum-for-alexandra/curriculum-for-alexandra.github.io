@@ -5,13 +5,13 @@ import {
   tasks as otherTasks,
   stories as otherStories,
 } from "./chapters/prologue";
-import { variableStories, variableTasks } from "./chapters/variables";
+import { meetingTask } from "./chapters/meeting";
 import { programStories, programTasks } from "./chapters/programs";
 export const tasks = {
   ...laterTasks,
   ...otherTasks,
   ...programTasks,
-  ...variableTasks,
+  V04: meetingTask,
   ...tonicTasks,
   ...loopScenes,
   T07: {
@@ -23,7 +23,6 @@ export const stories = {
   ...laterStories,
   ...otherStories,
   ...programStories,
-  ...variableStories,
   ...tonicStories,
   T03: loopScenes.T03.before,
   T04: loopScenes.T04.before,
@@ -36,7 +35,7 @@ export const exercises = Object.keys(tasks) as Exercise[];
 export const pages = {
   cover: {
     title:
-      "Чрезвычайные происшествия госпожи Ес и некоторые особенности устройства мироздания",
+      "О роли парнокопытных в устройстве мироздания, или Невероятные приключения госпожи Ес",
     next: "airport",
   },
   airport: { title: "Звартноц", next: "bench", folio: 2 },
@@ -47,7 +46,12 @@ export const pages = {
   V02: { title: "Мандариновая опись", next: "V01", folio: 12 },
   V01: { title: "Храм", next: "V03", folio: 14 },
   V03: { title: "Тише едешь", next: "V04", folio: 16 },
-  V04: { title: "Йес", next: "memory", folio: 18 },
+  V04: {
+    title: "Некоторые обстоятельства будущего",
+    next: "farewell",
+    folio: 18,
+  },
+  farewell: { title: "До встречи", next: "memory" },
   memory: { title: "Много страниц спустя", next: "C01", folio: 20 },
   C01: { title: "На расстоянии", next: "C02", folio: 22 },
   C02: { title: "Прошу", next: "C03", folio: 24 },
@@ -66,12 +70,16 @@ export const pages = {
   letter: { title: "На обороте", next: "cover", folio: 50 },
 } as const;
 export type Page = keyof typeof pages;
+/** Обложка и её оборот: у них нет разворота и номеров страниц. */
+export type Outside = "cover" | "farewell";
+export const isOutside = (page: Page): page is Outside =>
+  page === "cover" || page === "farewell";
 export const ids = Object.keys(pages) as Page[];
 export const chapters = [
   { title: "Пролог", pages: ["airport", "bench", "cosmo"] },
   {
     title: "Глава I · Некоторые свойства Кирилла",
-    pages: ["P01", "P02", "V02", "V01", "V03", "V04"],
+    pages: ["P01", "P02", "V02", "V01", "V03", "V04", "farewell"],
   },
   {
     title: "Глава II · Кофе, шу и прочие основания для счастья",

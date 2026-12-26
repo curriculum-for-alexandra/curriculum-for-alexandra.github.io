@@ -8,13 +8,12 @@ import {
 } from "react";
 import { Journey } from "../art/Journey";
 import { Radio } from "../art/Radio";
-import { connect, connectBus } from "../bridge/console";
+import { connect, connectObject } from "../bridge/console";
 import { pages, stories, tasks, type Page } from "../content/book";
 import {
   cards,
   conversion,
   programEndings,
-  remarks,
   speak,
   type ProgramId,
 } from "../content/chapters/programs";
@@ -22,12 +21,13 @@ import type { Bookmark, bookReducer } from "../engine/bookReducer";
 import { judge, type Verdict } from "../engine/exercises/programs";
 import type { ProgramProgress } from "../engine/exercises/progress";
 import { runProgram, trialFor, type Outcome } from "../world/program";
-import { freshBus, type BusState } from "../world/marshrutka";
+import { freshBus, marshrutka, type BusState } from "../world/marshrutka";
 import { scene } from "../world/scene";
 import { Editor } from "./Editor";
 import { Halves, Paragraphs, Rule } from "./Elements";
 import { LessonEditor } from "./LessonEditor";
 import { smooth } from "./motion";
+import { Output } from "./Output";
 import { RunControls } from "./RunControls";
 import { Sheets } from "./Sheets";
 import b from "./Book.module.css";
@@ -47,31 +47,6 @@ function Rich({ text }: { text: string }) {
     .split("`")
     .map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
 }
-/** Значения показаны без кавычек, как в настоящей консоли, но с типом. */
-function Output({ run, lesson }: { run?: Run; lesson: boolean }) {
-  const lines = run?.events.flatMap((e) => (e.kind === "log" ? [e] : []));
-  const spoke = run?.events.some((e) => e.kind === "say");
-  return (
-    <div aria-live="polite" className={s.output}>
-      {!!lines?.length && (
-        <ol aria-label="Вывод программы">
-          {lines.map(({ values }, i) => (
-            <li key={i}>
-              <span>{values.map(String).join(" ")}</span>
-              {values.length === 1 && <small>{typeof values[0]}</small>}
-            </li>
-          ))}
-        </ol>
-      )}
-      {run && !run.error && !run.bus && !lines?.length && !spoke && (
-        <p>{remarks.silent}</p>
-      )}
-      {lesson &&
-        run?.remarks.map((remark) => <p key={remark}>{remarks[remark]}</p>)}
-    </div>
-  );
-}
-
 export function ProgramSpread({ id, heading, book, dispatch, go }: Props) {
   const task = tasks[id];
   const p: ProgramProgress = book.programs?.[id] ?? {
@@ -148,7 +123,8 @@ export function ProgramSpread({ id, heading, book, dispatch, go }: Props) {
   });
   useLayoutEffect(() => {
     if (id !== "V03") return;
-    return connectBus(
+    return connectObject(
+      marshrutka,
       () => live.current.bus!,
       (next) => live.current.change!(next),
     );
@@ -186,7 +162,7 @@ export function ProgramSpread({ id, heading, book, dispatch, go }: Props) {
 
   const [visit, setVisit] = useState(0);
   const trial = useMemo(
-    () => trialFor(id, p.code, bus),
+    () => trialFor(id, p.code, { bus }),
     // Каждый новый вход в пробный режим начинается с чистой копии.
     [id, p.code, bus, visit],
   );

@@ -42,7 +42,9 @@ describe("programs", () => {
     ["typeof true", "boolean"],
     ["typeof (3 / 2)", "number"],
     ['"3" === 3', false],
-    ['"йес".toUpperCase()', "ЙЕС"],
+    ["`Ес`", "Ес"],
+    ["`через ${1 + 2} дня`", "через 3 дня"],
+    ['"ес".toUpperCase()', "ЕС"],
   ])("%s", (source, value) =>
     expect(logs("console.log(" + source + ")")).toEqual([[value]]),
   );

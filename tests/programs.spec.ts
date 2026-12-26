@@ -218,7 +218,9 @@ test("V03: the music has a real state", async ({ page }) => {
   await expect(page.getByRole("dialog")).toContainText("Состояние объекта");
   await page.keyboard.press("Escape");
   await button(page, "Продолжить").click();
-  await expect(page.locator("h1")).toHaveText("Йес");
+  await expect(page.locator("h1")).toHaveText(
+    "Некоторые обстоятельства будущего",
+  );
   expect(await page.evaluate(() => "marshrutka" in window)).toBe(false);
 });
 
@@ -260,7 +262,6 @@ test("old bookmark from the removed spread keeps its progress", async ({
   expect(await saved(page)).toMatchObject({
     page: "V02",
     done: ["P01", "P02", "V01", "V02"],
-    answers: { V04: "energy = 80" },
     ticketLine: "Старая реплика",
   });
   await page.getByRole("button", { name: /Оглавление/ }).click();

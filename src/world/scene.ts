@@ -4,6 +4,13 @@ import { cats } from "../engine/exercises";
 import type { Page } from "../content/book";
 import { kirill, freshKirill } from "./kirill";
 import { freshBus, marshrutka, type BusState } from "./marshrutka";
+import {
+  freshMeeting,
+  meeting,
+  sayGoodbye,
+  show,
+  type MeetingState,
+} from "./meeting";
 import { output } from "./output";
 import {
   membersOn,
@@ -23,8 +30,7 @@ export type SceneState = {
   music?: boolean;
   flight?: boolean;
   bus?: BusState;
-  nickname?: string;
-  energy?: number;
+  meeting?: MeetingState;
 };
 export type Entry = {
   name: string;
@@ -45,6 +51,9 @@ export interface Environment {
   page: Page;
   experiment: boolean;
   bus?: { current: BusState };
+  meeting?: { current: MeetingState };
+  /** Сцена узнаёт, что программа вывела и читала ли для этого свойства. */
+  printed?: (values: Scalar[], read: boolean) => void;
 }
 export const strings: Entry[] = [
   {
@@ -179,7 +188,7 @@ export function scene(
 ): Environment {
   if (isTonicPage(page)) return tonicScene(page, experiment);
   const names = new Map<string, Entry>();
-  let bus: Environment["bus"];
+  const live: Pick<Environment, "bus" | "meeting" | "printed"> = {};
   function add(entry: Entry) {
     names.set(entry.name, entry);
   }
@@ -251,21 +260,25 @@ export function scene(
       add(objectEntry(output, page, null));
       break;
     case "V03":
-      bus = { current: state.bus ?? freshBus };
-      add(liveEntry(marshrutka, page, bus));
+      live.bus = { current: state.bus ?? freshBus };
+      add(liveEntry(marshrutka, page, live.bus));
       add(objectEntry(output, page, null));
       break;
     case "V04": {
-      const name = state.nickname ?? "Йес",
-        energy = state.energy ?? 70;
-      local("nickname", name, "Прозвище");
-      local("energy", energy, "Запас энергии");
-      if (experiment)
-        object(
-          "alexandra",
-          property("nickname", name, "Прозвище Саши"),
-          property("energy", energy, "Запас энергии Саши"),
-        );
+      const plan = { current: state.meeting ?? freshMeeting };
+      live.meeting = plan;
+      live.printed = (values, read) => {
+        plan.current = show(plan.current, values, read);
+      };
+      for (const m of methods)
+        if (m.name === "say")
+          m.invoke = (text) => {
+            plan.current = sayGoodbye(plan.current, text);
+            return text;
+          };
+      add(liveEntry(meeting, page, plan));
+      add(person);
+      add(objectEntry(output, page, null));
       break;
     }
     case "C01": {
@@ -320,5 +333,5 @@ export function scene(
       });
       break;
   }
-  return { page, experiment, names, bus };
+  return { page, experiment, names, ...live };
 }

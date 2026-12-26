@@ -1,8 +1,6 @@
 export const cats = ["Джин", "Тоник"] as const;
 export type Cat = (typeof cats)[number];
 export type Result = {
-  choice?: string;
-  energy?: 70 | 80;
   ok: boolean;
   messages: string[];
   ticketLine?: string;

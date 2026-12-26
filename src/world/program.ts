@@ -3,9 +3,16 @@
 import { parse, type AnyNode as Node, type Program } from "acorn";
 import { remarks } from "../content/chapters/programs";
 import { fail, Run, type Evaluation, type Result } from "./evaluate";
-import { scene, variable, type Entry, type Environment } from "./scene";
-import type { ProgramId } from "../content/chapters/programs";
+import {
+  scene,
+  variable,
+  type Entry,
+  type Environment,
+  type SceneState,
+} from "./scene";
+import type { Page } from "../content/book";
 import { describeMusic, type BusState } from "./marshrutka";
+import { days, type MeetingState } from "./meeting";
 import type { Scalar } from "./types";
 
 export type Event =
@@ -21,6 +28,8 @@ export type Outcome = {
   error?: string;
   /** Состояние маршрутки после запуска. */
   bus?: BusState;
+  /** Договорённость после запуска. */
+  meeting?: MeetingState;
 };
 
 type Statement = Program["body"][number];
@@ -31,6 +40,7 @@ class Script extends Run {
   remarks = new Set<Remark>();
   last?: Scalar;
   private naming = false;
+  private reads = 0;
   constructor(
     env: Environment,
     /** Подменённые значения нужны, чтобы проверить связь между переменными. */
@@ -109,6 +119,16 @@ class Script extends Run {
       const value = Number(this.expr(node.argument));
       return node.operator === "+" ? value : -value;
     }
+    if (node.type === "TemplateLiteral") {
+      let text = "";
+      node.quasis.forEach(({ value }, i) => {
+        text += value.cooked ?? "";
+        if (i < node.expressions.length)
+          text += String(this.expr(node.expressions[i]));
+      });
+      if (text.length > 4096) fail("Слишком длинная строка.");
+      return text;
+    }
     if (node.type === "UnaryExpression" && node.operator === "typeof") {
       // typeof узнаёт только тип, поэтому проверкой значения не считается.
       this.naming = true;
@@ -125,7 +145,10 @@ class Script extends Run {
           entry.name +
             " — это метод. Чтобы вызвать его, добавь круглые скобки.",
         );
-      if (!this.naming) entry.noticed?.();
+      if (!this.naming) {
+        entry.noticed?.();
+        if (entry.kind === "property") this.reads++;
+      }
     }
     return super.expr(node);
   }
@@ -158,6 +181,10 @@ class Script extends Run {
       );
     return super.call(node, last);
   }
+  private print(values: Scalar[], before: number) {
+    this.events.push({ kind: "log", values });
+    this.env.printed?.(values, this.reads > before);
+  }
   act(node: Call) {
     const { entry, receiver } = this.target(node.callee);
     if (receiver !== undefined || entry.kind !== "method") {
@@ -168,10 +195,11 @@ class Script extends Run {
     if (args.some((arg) => arg.type === "SpreadElement")) fail();
     if (this.env.names.get("console")?.members?.includes(entry)) {
       if (!args.length) fail("Напиши в скобках, что показать.");
-      this.events.push({
-        kind: "log",
-        values: args.map((arg) => this.expr(arg)),
-      });
+      const before = this.reads;
+      this.print(
+        args.map((arg) => this.expr(arg)),
+        before,
+      );
       return;
     }
     if (entry.apply) {
@@ -232,6 +260,7 @@ class Script extends Run {
   }
   perform(statement: Statement) {
     this.last = undefined;
+    const before = this.reads;
     if (statement.type === "EmptyStatement") return;
     if (
       statement.type !== "ExpressionStatement" ||
@@ -252,8 +281,8 @@ class Script extends Run {
       this.act(statement.expression);
     else this.last = this.expr(statement.expression);
     // Исследуя объект, значение можно прочитать и без console.log().
-    if (this.env.bus && this.last !== undefined) {
-      this.events.push({ kind: "log", values: [this.last] });
+    if ((this.env.bus || this.env.meeting) && this.last !== undefined) {
+      this.print([this.last], before);
       this.last = undefined;
     }
   }
@@ -293,6 +322,7 @@ export function runProgram(
     last: script.last,
     error,
     bus: env.bus?.current,
+    meeting: env.meeting?.current,
   });
   let body: Program["body"];
   try {
@@ -322,10 +352,22 @@ export function runProgram(
   return outcome();
 }
 
+function describe({ bus, meeting }: Environment) {
+  if (bus) return describeMusic(bus.current);
+  if (!meeting) return remarks.silent;
+  const { city, daysUntil, isConfirmed } = meeting.current;
+  return (
+    [
+      city ? "Город: " + city : "Город не выбран",
+      daysUntil ? "через " + days(daysUntil) : "день не назначен",
+      isConfirmed ? "встреча подтверждена" : "встреча не подтверждена",
+    ].join(", ") + "."
+  );
+}
 /** Пробный режим видит переменные из решения, но ничего в нём не меняет. */
-export function trialFor(id: ProgramId, draft: string, bus?: BusState) {
-  const env = scene(id, true, { bus });
-  for (const [name, value] of runProgram(draft, scene(id, false, { bus }))
+export function trialFor(page: Page, draft: string, state: SceneState = {}) {
+  const env = scene(page, true, state);
+  for (const [name, value] of runProgram(draft, scene(page, false, state))
     .values)
     env.names.set(name, variable(name, value, "Из задания"));
   function check(source: string): Evaluation {
@@ -346,7 +388,7 @@ export function trialFor(id: ProgramId, draft: string, bus?: BusState) {
     if (!results.length)
       results.push({
         type: "action",
-        value: env.bus ? describeMusic(env.bus.current) : remarks.silent,
+        value: describe(env),
       });
     return { results };
   }

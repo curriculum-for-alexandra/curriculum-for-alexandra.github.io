@@ -100,7 +100,7 @@ export const kirill: WorldObject<KirillState> = {
     method(
       "say",
       "Что-нибудь сказать",
-      ["P01"],
+      ["P01", "V04"],
       [{ name: "text", type: "string", description: "Что сказать" }],
     ),
     method("think", "Подумать"),

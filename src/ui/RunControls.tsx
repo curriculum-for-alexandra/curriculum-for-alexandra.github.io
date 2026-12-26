@@ -53,7 +53,7 @@ export function RunControls({
       >
         {result?.ok || nextStep
           ? id === "V04"
-            ? "Перевернуть страницу"
+            ? "Закрыть книгу"
             : id === "C04"
               ? "Читать дальше"
               : "Продолжить"

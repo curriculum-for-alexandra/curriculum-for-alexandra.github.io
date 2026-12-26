@@ -3,18 +3,16 @@ import { Sheets } from "./Sheets";
 import { useSpreadFit } from "./fit";
 import { smooth } from "./motion";
 import { connect, type Gesture } from "../bridge/console";
-import { isVariable, variableTasks } from "../content/chapters/variables";
-import { runVariable } from "../engine/exercises/variables";
 import { Syntax } from "./Editor";
 import { FirstWord } from "./FirstWord";
 import { Juggling } from "./Juggling";
+import { MeetingSpread } from "./MeetingSpread";
 import { Note } from "./Note";
 import { ProgramSpread } from "./ProgramSpread";
 import { isProgram } from "../content/chapters/programs";
 import { TonicSpread } from "./TonicSpread";
 import { isTonicPage } from "../content/chapters/tonic";
-import { catCode, variableCode, inspect } from "../engine/code";
-import { Ticket } from "./Variables";
+import { catCode, inspect } from "../engine/code";
 import { RunControls } from "./RunControls";
 import { useState, useLayoutEffect, useEffect, type Dispatch } from "react";
 import {
@@ -22,8 +20,8 @@ import {
   stories,
   pages,
   chapters,
+  type Outside,
   type Page,
-  type Exercise,
 } from "../content/book";
 import {
   route,
@@ -41,8 +39,7 @@ import s from "./Book.module.css";
 
 interface Props {
   book: Bookmark;
-  page: Exclude<Page, "cover">;
-  saved?: string;
+  page: Exclude<Page, Outside>;
   completed: boolean;
   go: (id: Page) => void;
   dispatch: Dispatch<Parameters<typeof bookReducer>[1]>;
@@ -52,7 +49,6 @@ interface Props {
 export function Spread({
   book,
   page,
-  saved,
   completed,
   go,
   dispatch,
@@ -60,26 +56,16 @@ export function Spread({
   glossary,
 }: Props) {
   const { title, next, folio } = pages[page];
-  const variable = isVariable(page) ? page : null;
-  const id: Exercise | null = page === "I01" ? page : variable;
+  const id = page === "I01" ? page : null;
   const [gesture, setGesture] = useState<Gesture>();
   const [error, setError] = useState("");
-  function example(solved: boolean) {
-    if (variable) {
-      const task = variableTasks[variable];
-      return variableCode(variable, solved ? task.solution : task.options[0]);
-    }
-    return solved ? tasks.I01.example : catCode("Тоник", "Джин");
-  }
-  const [code, setCode] = useState(() =>
-    variable && saved ? variableCode(variable, saved) : example(completed),
-  );
+  const example = (solved: boolean) =>
+    solved ? tasks.I01.example : catCode("Тоник", "Джин");
+  const [code, setCode] = useState(() => example(completed));
   const [dirty, setDirty] = useState(false);
-  const [result, setResult] = useState<Result | undefined>(() => {
-    if (variable && saved) return runVariable(variable, saved);
-    if (!completed) return;
-    if (page === "I01") return greet([...cats]);
-  });
+  const [result, setResult] = useState<Result | undefined>(() =>
+    completed && id ? greet([...cats]) : undefined,
+  );
   const currentResult = dirty ? undefined : result;
   const [playing, play] = useState(false);
 
@@ -91,7 +77,7 @@ export function Spread({
   }, [playing]);
   useLayoutEffect(() => {
     // Эти развороты подключают консоль сами: им нужно состояние своей сцены.
-    if (page === "P01" || page === "P02" || isProgram(page)) return;
+    if (["P01", "P02", "V04"].includes(page) || isProgram(page)) return;
     return connect(page, (action) => {
       if (action.kind === "say") return;
       play(false);
@@ -104,7 +90,7 @@ export function Spread({
     setError("");
     setGesture(undefined);
     play(false);
-    if (!variable) setResult(undefined);
+    setResult(undefined);
   }
   function preset(solved: boolean) {
     edit(example(solved));
@@ -114,37 +100,21 @@ export function Spread({
     if (!id || playing) return;
     const check = inspect(code);
     if ("error" in check) return setError(check.error);
-    let value: Result;
-    if (variable) {
-      const option = variableTasks[variable].options.find((v) =>
-        check.matches(variableCode(variable, v)),
+    const names: Cat[] = [];
+    for (const first of cats)
+      for (const second of cats)
+        if (check.matches(catCode(first, second))) names.push(first, second);
+    if (!names.length)
+      return setError(
+        "Сохрани условие и оба приветствия. Проверь имена Джин и Тоник.",
       );
-      if (!option)
-        return setError(
-          "Проверь имя переменной и значение. Здесь подойдут " +
-            variableTasks[variable].options.join(" или ") +
-            ".",
-        );
-      value = runVariable(variable, option);
-    } else {
-      const names: Cat[] = [];
-      for (const first of cats)
-        for (const second of cats)
-          if (check.matches(catCode(first, second))) names.push(first, second);
-      if (!names.length)
-        return setError(
-          "Сохрани условие и оба приветствия. Проверь имена Джин и Тоник.",
-        );
-      value = greet(names);
-    }
+    const value = greet(names);
     setGesture(undefined);
     setError("");
     setDirty(false);
     dispatch({ type: "run", id, result: value });
     setResult(value);
-    play(
-      id === "I01" && !matchMedia("(prefers-reduced-motion: reduce)").matches,
-    );
+    play(!matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
   const advance = () => go(next);
   const update = book.flightUpdate ?? 0;
@@ -153,12 +123,17 @@ export function Spread({
   const heading = (
     <header>
       <div className={s.flower} />
-      <div className={s.chapter} data-variable={!!variable || isProgram(page)}>
+      <div
+        className={s.chapter}
+        data-variable={isProgram(page) || page === "V04"}
+      >
         {chapters
           .find((c) => (c.pages as Page[]).includes(page))
           ?.title.replace(" · ", "　•　") ?? "Эпилог"}
       </div>
-      <h1 tabIndex={-1}>{title}</h1>
+      <h1 tabIndex={-1} data-long={title.length > 26}>
+        {title}
+      </h1>
       {page === "airport" && (
         <>
           <Rule />
@@ -226,6 +201,14 @@ export function Spread({
             dispatch={dispatch}
             go={go}
           />
+        ) : page === "V04" ? (
+          <MeetingSpread
+            heading={heading}
+            book={book}
+            dispatch={dispatch}
+            go={go}
+            glossary={glossary}
+          />
         ) : page === "P02" ? (
           <Juggling
             heading={heading}
@@ -261,7 +244,6 @@ export function Spread({
                       page === "airport" ? flightStatuses[update] : undefined
                     }
                   />
-                  {page === "V04" && <Ticket energy={result?.energy} />}
                 </div>
               )}
               <div className={s.story}>
@@ -270,8 +252,7 @@ export function Spread({
                     <p>Кирилл слушает джаз и отбивает такт пальцем по чашке.</p>
                   )}
 
-                  {variable && result && <Paragraphs lines={result.messages} />}
-                  {!variable && !gesture && id && result && (
+                  {!gesture && id && result && (
                     <div className={s.feedback}>
                       <Paragraphs
                         lines={result.messages.slice(0, playing ? 1 : 2)}
@@ -285,7 +266,7 @@ export function Spread({
                     </p>
                   )}
                 </div>
-                {(!result || (page === "V04" && result.ok)) && !gesture && (
+                {!result && !gesture && (
                   <Paragraphs
                     lines={
                       page === "cosmo" && book.spellsOpen
@@ -321,11 +302,6 @@ export function Spread({
                     <Rule />
                     <LessonEditor
                       page={page}
-                      fallback={
-                        variable && saved
-                          ? variableCode(variable, saved)
-                          : undefined
-                      }
                       restore={() => {
                         setCode(code);
                         setDirty(dirty);
@@ -445,7 +421,7 @@ export function Spread({
                         aria-label="Две дольки мандарина"
                       />
                     </div>
-                    <p>С Новым годом, Йес! Я рад, что мы тогда встретились.</p>
+                    <p>С Новым годом, Ес! Я рад, что мы тогда встретились.</p>
                     <Rule />
                     <button
                       className={s.primary}

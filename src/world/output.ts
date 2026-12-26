@@ -8,7 +8,7 @@ export const output: WorldObject<null> = {
       name: "log",
       description: "Показать значение",
       returns: "void",
-      pages: ["V01", "V02", "V03"],
+      pages: ["V01", "V02", "V03", "V04"],
       parameters: [
         {
           name: "value",

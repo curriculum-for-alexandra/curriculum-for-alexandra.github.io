@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { chapters, pages } from "../content/book";
 import { bookReducer, initial } from "../engine/bookReducer";
+import { freshMeeting } from "../world/meeting";
 import { key, load } from "./bookmark";
 
 let raw: string;
@@ -45,7 +46,7 @@ it("keeps progress and drops answers of the former choice exercises", () => {
     },
   });
   expect(mode).toBe("saved");
-  expect(state.answers).toEqual({ V04: "energy = 80" });
+  expect(state).not.toHaveProperty("answers");
   expect(state.done).toEqual(["V01", "V02", "V03"]);
 });
 it("loses only a damaged program", () => {
@@ -87,10 +88,67 @@ it("records a program and its success", () => {
 it("chapters, transitions and folios agree", () => {
   const order = chapters.flatMap((c) => c.pages);
   expect(order.slice(3, 9)).toEqual(["P01", "P02", "V02", "V01", "V03", "V04"]);
+  expect(order[9]).toBe("farewell");
   expect(Object.keys(pages)).toEqual(["cover", ...order]);
+  let folio = 2;
   order.forEach((id, i) => {
-    const page = pages[id] as { next: string; folio: number };
+    const page = pages[id] as { next: string; folio?: number };
     expect(page.next).toBe(order[i + 1] ?? "cover");
-    expect(page.folio).toBe(2 + i * 2);
+    if (id === "farewell") return expect(page.folio).toBeUndefined();
+    expect(page.folio).toBe(folio);
+    folio += 2;
   });
+});
+
+it("keeps the end of the first book and loses only a damaged meeting", () => {
+  const state = {
+    city: "Tbilisi",
+    daysUntil: 5,
+    isConfirmed: true,
+    farewell: "До встречи, Ес!",
+    shown: true,
+  };
+  const meeting = { code: "x", open: true, complete: true, state };
+  const saved = open({
+    page: "cover",
+    resume: "farewell",
+    done: ["V04"],
+    meeting,
+  });
+  expect(saved.mode).toBe("saved");
+  expect(saved.state).toMatchObject({ resume: "farewell", meeting });
+  for (const damaged of [
+    { ...meeting, state: { ...state, daysUntil: "5" } },
+    { ...meeting, code: 3 },
+    { code: "x" },
+    null,
+  ]) {
+    const { state, mode } = open({ done: ["V04"], meeting: damaged });
+    expect(mode).toBe("saved");
+    expect(state.meeting).toBeUndefined();
+    expect(state.done).toEqual(["V04"]);
+  }
+});
+it("an earlier success on this page survives a new experiment and a skip", () => {
+  const progress = {
+    code: "",
+    open: true,
+    complete: true,
+    state: freshMeeting,
+  };
+  let b = bookReducer(initial, { type: "go", page: "V04" });
+  b = bookReducer(b, { type: "meeting", progress, ran: true, success: true });
+  b = bookReducer(b, {
+    type: "meeting",
+    progress: { ...progress, complete: false },
+  });
+  b = bookReducer(b, { type: "skip", id: "V04" });
+  expect(b).toMatchObject({
+    page: "farewell",
+    done: ["V04"],
+    glossary: ["V04"],
+    skipped: [],
+  });
+  b = bookReducer(b, { type: "go", page: "cover" });
+  expect(b.resume).toBe("farewell");
 });

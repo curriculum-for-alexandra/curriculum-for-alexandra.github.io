@@ -1,6 +1,7 @@
 // Объект marshrutka. Редактор, консоль браузера и рисунок смотрят
 // на одно состояние, поэтому оба способа управления всегда согласованы.
 import type { Scalar, WorldObject } from "./types";
+import { logical } from "./values";
 
 export type BusState = {
   isMusicOn: boolean;
@@ -15,16 +16,7 @@ export const freshBus: BusState = {
 };
 
 function setMusic(state: BusState, value: Scalar): BusState {
-  if (typeof value === "string" && /^(true|false)$/.test(value))
-    throw new Error(
-      JSON.stringify(value) +
-        " в кавычках — это строка. Логическое значение пишут без них: " +
-        value +
-        ".",
-    );
-  if (typeof value !== "boolean")
-    throw new Error("Свойство isMusicOn принимает только true или false.");
-  return { ...state, isMusicOn: value, checked: false };
+  return { ...state, isMusicOn: logical("isMusicOn", value), checked: false };
 }
 function setVolume(state: BusState, value: Scalar): BusState {
   if (typeof value === "string")

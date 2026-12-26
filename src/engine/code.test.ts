@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { inspect, speechCode, variableCode } from "./code";
+import { forecastCode, inspect, speechCode } from "./code";
 it("reads only a single literal speech command", () => {
   const text = '  А "Мы" ты читал?\n<b>  ';
   expect(inspect(speechCode(text))).toMatchObject({ text });
@@ -17,12 +17,8 @@ it("reads only a single literal speech command", () => {
     expect(inspect(source)).not.toHaveProperty("text");
 });
 it("normalizes JS formatting without changing value types", () => {
-  const code = inspect(
-    "const nickname='Йес';let energy=70;energy=80; // здесь не строка",
-  );
+  const code = inspect("let shu=1; // одно пирожное\nshu===0;");
   if ("error" in code) throw Error(code.error);
-  expect(code.matches(variableCode("V04", "energy = 80"))).toBe(true);
-  expect(code.matches('const nickname="Йес";let energy=70;energy="80"')).toBe(
-    false,
-  );
+  expect(code.matches(forecastCode(0))).toBe(true);
+  expect(code.matches('let shu = "1"\nshu === 0')).toBe(false);
 });

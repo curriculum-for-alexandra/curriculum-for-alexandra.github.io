@@ -2,9 +2,8 @@ import { validPrograms } from "../engine/exercises/progress";
 import { validTonic } from "../engine/tonic/progress";
 import { flightStatuses } from "../content/chapters/prologue";
 import { limits } from "../engine/exercises/sequence";
-import { isVariable, isOption } from "../content/chapters/variables";
+import { validProgress } from "../engine/exercises/meeting";
 import { freshKirill } from "../world/kirill";
-import { isProgram } from "../content/chapters/programs";
 import { exercises, ids, pages } from "../content/book";
 import { initial, type Bookmark } from "../engine/bookReducer";
 export const key = "yes-book:book1:v1";
@@ -17,13 +16,6 @@ function valid(b: Bookmark) {
       (Number.isInteger(b.flightUpdate) &&
         b.flightUpdate >= 0 &&
         b.flightUpdate < flightStatuses.length)) &&
-    (b.answers === undefined ||
-      (!!b.answers &&
-        typeof b.answers === "object" &&
-        !Array.isArray(b.answers) &&
-        Object.entries(b.answers).every(
-          ([id, choice]) => isVariable(id) && isOption(id, choice),
-        ))) &&
     typeof b.page === "string" &&
     (b.resume === undefined || typeof b.resume === "string") &&
     [b.done, b.skipped, b.glossary].every(
@@ -50,10 +42,7 @@ function migrate(b: Bookmark) {
   if (!old || typeof old !== "object") return;
   for (const field of ["page", "resume"])
     if (old[field] === "road") old[field] = pages.P02.next;
-  const answers = old.answers;
-  if (answers && typeof answers === "object" && !Array.isArray(answers))
-    for (const id of Object.keys(answers))
-      if (isProgram(id)) delete (answers as Record<string, unknown>)[id];
+  delete old.answers;
 }
 function validKirill(k: unknown) {
   if (!k || typeof k !== "object" || Array.isArray(k)) return false;
@@ -90,6 +79,8 @@ export function load(): { state: Bookmark; mode: Mode } {
     if (valid(b)) {
       if (b.programs !== undefined && !validPrograms(b.programs))
         delete b.programs;
+      if (b.meeting !== undefined && !validProgress(b.meeting))
+        delete b.meeting;
       if (b.tonic !== undefined && !validTonic(b.tonic)) delete b.tonic;
       // Повреждённое исследование не должно стоить всего прогресса.
       if (b.kirill !== undefined && !validKirill(b.kirill)) delete b.kirill;

@@ -1,8 +1,7 @@
 import type { Page } from "../content/book";
 import { speak } from "../content/chapters/programs";
 import { freshKirill, kirill, type KirillState } from "../world/kirill";
-import { marshrutka, type BusState } from "../world/marshrutka";
-import type { Scalar } from "../world/types";
+import type { Scalar, WorldObject } from "../world/types";
 
 export type Gesture =
   | { kind: "say"; text: string }
@@ -40,6 +39,7 @@ type BusApi = {
 declare global {
   interface Window {
     marshrutka?: BusApi;
+    meeting?: { city: string; daysUntil: number; isConfirmed: boolean };
     kirill?: Api;
   }
 }
@@ -113,13 +113,14 @@ export function connect(
   };
 }
 
-/** Настоящий объект marshrutka для консоли браузера. */
-export function connectBus(
-  read: () => BusState,
-  change: (state: BusState) => void,
+/** Объект сцены для консоли браузера: то же состояние, что и в редакторе. */
+export function connectObject<S>(
+  object: WorldObject<S>,
+  read: () => S,
+  change: (state: S) => void,
 ) {
   const api = {};
-  for (const property of marshrutka.properties)
+  for (const property of object.properties)
     Object.defineProperty(api, property.name, {
       enumerable: true,
       get: () => {
@@ -136,7 +137,7 @@ export function connectBus(
         change(property.write(read(), value));
       },
     });
-  for (const method of marshrutka.methods)
+  for (const method of object.methods)
     Object.defineProperty(api, method.name, {
       enumerable: true,
       value: (value: Scalar) => {
@@ -147,8 +148,9 @@ export function connectBus(
         }
       },
     });
-  window.marshrutka = api as BusApi;
+  const name = object.name as "marshrutka" | "meeting";
+  Object.assign(window, { [name]: api });
   return () => {
-    if (window.marshrutka === api) delete window.marshrutka;
+    if ((window[name] as unknown) === api) delete window[name];
   };
 }

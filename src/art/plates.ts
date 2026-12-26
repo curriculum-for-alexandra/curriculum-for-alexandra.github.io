@@ -13,6 +13,8 @@ import mandarin from "./plates/onemandarin.webp";
 import monastery from "./plates/monastery.webp";
 import musicOn from "./plates/musicon.webp";
 import musicOff from "./plates/musicoff.webp";
+import goat from "./plates/goat.webp";
+import tbilisi from "./plates/tbilisi.webp";
 import room from "./room.webp";
 
 const landscape = { width: 1536, height: 1024 };
@@ -68,7 +70,7 @@ export const plates = {
     src: road,
     ...landscape,
     alt: "В маршрутке из Еревана в Тбилиси попутчица с золотой брошью обращается к Саше. Кирилл сидит через проход. За окном храм.",
-    states: ["ride", "halves", "energy"],
+    states: ["ride"],
     points: {},
   },
   mandarin: {
@@ -96,6 +98,20 @@ export const plates = {
     src: musicOff,
     ...landscape,
     alt: "Радио молчит. Водитель озадачен, Кирилл и Александра с улыбкой переглядываются.",
+    states: ["program"],
+    points: {},
+  },
+  goat: {
+    src: goat,
+    ...landscape,
+    alt: "На закате у горной дороги стоит вислоухая коза с золотой брошью на ошейнике. Маршрутка уезжает к храму.",
+    states: ["story"],
+    points: {},
+  },
+  tbilisi: {
+    src: tbilisi,
+    ...landscape,
+    alt: "Вечерняя улица Тбилиси. Кирилл с дорожной сумкой и Александра с книгой и чемоданом смотрят друг на друга.",
     states: ["program"],
     points: {},
   },

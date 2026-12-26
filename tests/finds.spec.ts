@@ -26,7 +26,7 @@ test("keyboard finds, reduced motion, replay and storage", async ({
   await page.goto("./");
   await expect(button("Оглавление")).toHaveCount(0);
   await expect(page.locator("h1")).toHaveText(
-    "Чрезвычайные происшествия госпожи Ес и некоторые особенности устройства мироздания",
+    "О роли парнокопытных в устройстве мироздания, или Невероятные приключения госпожи Ес",
   );
   const openBook = button("Открыть книгу");
   const firstPosition = await openBook.boundingBox();

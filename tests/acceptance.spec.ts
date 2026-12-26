@@ -1,5 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
-import { exercises, ids, pages, type Page as Scene } from "../src/content/book";
+import {
+  exercises,
+  ids,
+  pages,
+  tasks,
+  type Page as Scene,
+} from "../src/content/book";
 
 async function open(page: Page, id: Scene) {
   const start = page.getByRole("button", { name: "Открыть книгу" });
@@ -14,9 +20,13 @@ async function open(page: Page, id: Scene) {
       .first()
       .click();
   }
-  await expect(page.locator("h1")).toHaveText(pages[id].title);
+  await expect(page.locator("h1")).toHaveText(
+    id === "farewell" ? "Конец первой книги" : pages[id].title,
+  );
   const enter = page.getByRole("button", { name: "Заглянуть в книгу" });
   if (id === "P01" && (await enter.isVisible())) await enter.click();
+  const bookmark = page.getByRole("button", { name: "Открыть на закладке" });
+  if (id === "V04" && (await bookmark.isVisible())) await bookmark.click();
   const task = page.getByRole("button", { name: "Перейти к заданию" });
   if (
     (id === "V01" || id === "V02" || id === "V03") &&
@@ -33,17 +43,16 @@ test("solutions never run without a reader action", async ({ page }) => {
       page.getByRole("button", { name, exact: true });
     for (const name of [
       "Подсказка",
-      "Ещё подсказка",
-      ...(id === "P02" || id === "V03" ? ["Ещё подсказка"] : []),
+      ...tasks[id].hints.slice(1).map(() => "Ещё подсказка"),
       id === "I03" ? "Показать оба пути" : "Показать решение",
     ]) {
       await btn(name).press("Enter");
     }
     if (id === "I03") await btn("По воздуху").press("Enter");
     await expect(btn("Пропустить")).toBeVisible();
-    await btn(id === "P02" ? "Начать сначала" : "Вернуть пример").press(
-      "Enter",
-    );
+    await btn(
+      id === "P02" || id === "V04" ? "Начать сначала" : "Вернуть пример",
+    ).press("Enter");
     const state = await page.evaluate(() =>
       JSON.parse(localStorage.getItem("yes-book:book1:v1")!),
     );
@@ -202,7 +211,8 @@ test("all exercises accept complete edits, reject unrelated code and restore the
     expect(await page.evaluate(() => "bad" in window)).toBe(false);
     await page
       .getByRole("button", {
-        name: id === "P02" ? "Начать сначала" : "Вернуть пример",
+        name:
+          id === "P02" || id === "V04" ? "Начать сначала" : "Вернуть пример",
       })
       .click();
     await expect(editor).toHaveValue(original);
