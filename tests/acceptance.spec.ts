@@ -245,6 +245,15 @@ test("contents fits desktop windows and keeps its actions visible", async ({
   await open(page, "P02");
   await page.getByRole("button", { name: /Оглавление/ }).click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText([
+    "Пролог",
+    /^Книга I · /,
+    /^Книга II · /,
+    /^Книга III · /,
+    /^Книга IV · /,
+    "Развилка",
+    "Эпилог",
+  ]);
   for (const height of [857, 800, 540]) {
     await page.setViewportSize({ width: height === 857 ? 1594 : 1280, height });
     const close = dialog.getByRole("button", { name: "Закрыть" });

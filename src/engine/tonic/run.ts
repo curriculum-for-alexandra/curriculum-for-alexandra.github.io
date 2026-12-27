@@ -1,4 +1,4 @@
-// Пошаговое исполнение программ главы IV. Только разрешённые конструкции,
+// Пошаговое исполнение программ книги IV. Только разрешённые конструкции,
 // без eval: всё, чего здесь нет, останавливает опыт с объяснением.
 import {
   parse,
@@ -265,7 +265,7 @@ export function* run(source: string, world: World = {}): Generator<Step> {
       case "BlockStatement":
         return yield* block(node.body, { names: new Map(), parent: scope });
       case "VariableDeclaration":
-        if (node.kind !== "const") fail("В этой главе объявляй через const.");
+        if (node.kind !== "const") fail("В этой книге объявляй через const.");
         for (const { id, init } of node.declarations) {
           if (id.type !== "Identifier" || !init) fail("Дай набору имя.");
           if (scope.names.has(id.name)) fail("Имя " + id.name + " уже занято.");

@@ -27,10 +27,33 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run package:pages
-      - run: npx playwright install webkit
-      - run: npm run test:pages
-      - name: Prepare verified site
+      - name: Prepare site
         if: inputs.package_pages
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: dist
+  # All 144 browser tests take over 30 minutes in a row, so they run in parts.
+  # Publishing still waits for every part to pass.
+  browsers:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, webkit]
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - if: matrix.browser == 'webkit'
+        run: npx playwright install webkit
+      - run: >-
+          npm run test:pages -- --project=${{ matrix.browser }}
+          --shard=${{ matrix.shard }}/2 --fully-parallel --reporter=list

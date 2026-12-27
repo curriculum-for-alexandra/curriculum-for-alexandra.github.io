@@ -172,7 +172,7 @@ test("first reading", async ({ page: original, context }, info) => {
   await snap("farewell");
   await click("Открыть следующую книгу");
   await expect(page.getByText(text, { exact: true })).toHaveCount(0);
-  await click("Перейти к главе II");
+  await click("Перейти к книге II");
   await snap("C01");
   await click("Выполнить");
   await expect(page.getByText(/Ты прибавила/)).toBeVisible();
@@ -314,7 +314,7 @@ test("demo, keyboard, storage, skips and reset", async ({ page }) => {
   await click("Пропустить");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Открыть следующую книгу");
-  await click("Перейти к главе II");
+  await click("Перейти к книге II");
   for (let i = 0; i < 14; i++) await click("Пропустить");
   const read = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("yes-book:book1:v1")!));
@@ -410,7 +410,7 @@ test("skip all, return to cats and solve with hints", async ({ page }) => {
   await click("Пропустить");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Открыть следующую книгу");
-  await click("Перейти к главе II");
+  await click("Перейти к книге II");
   for (let i = 0; i < 14; i++) await click("Пропустить");
   await expect(page.getByText(/С Новым годом/)).toBeVisible();
   await expect(
@@ -567,7 +567,7 @@ test("memory only flight and letter with no ticket line", async ({ page }) => {
   for (let i = 0; i < 2; i++) await click("Пропустить");
   for (let i = 0; i < 4; i++) await click("Пропустить");
   await click("Открыть следующую книгу");
-  await click("Перейти к главе II");
+  await click("Перейти к книге II");
   for (let i = 0; i < 13; i++) await click("Пропустить");
   const flight = page.getByRole("textbox");
   await flight.fill((await flight.inputValue()).replace("true", "false"));

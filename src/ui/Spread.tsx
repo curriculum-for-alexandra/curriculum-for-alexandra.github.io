@@ -437,7 +437,7 @@ export function Spread({
                   <>
                     <div className={s.ticket + " " + s.stain}>{route}</div>
                     <button className={s.primary} onClick={advance}>
-                      Перейти к главе II
+                      Перейти к книге II
                     </button>
                   </>
                 ) : (

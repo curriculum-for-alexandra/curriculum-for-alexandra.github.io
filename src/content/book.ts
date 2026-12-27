@@ -78,18 +78,18 @@ export const ids = Object.keys(pages) as Page[];
 export const chapters = [
   { title: "Пролог", pages: ["airport", "bench", "cosmo"] },
   {
-    title: "Глава I · Некоторые свойства Кирилла",
+    title: "Книга I · Некоторые свойства Кирилла",
     // Название видно в оглавлении, но не над заголовками разворотов.
     unlabelled: true,
     pages: ["P01", "P02", "V02", "V01", "V03", "V04", "farewell"],
   },
   {
-    title: "Глава II · Кофе, шу и прочие основания для счастья",
+    title: "Книга II · Кофе, шу и прочие основания для счастья",
     pages: ["memory", "C01", "C02", "C03", "C04"],
   },
-  { title: "Глава III · Мы", pages: ["I01", "I02"] },
+  { title: "Книга III · Мы", pages: ["I01", "I02"] },
   {
-    title: "Глава IV · О природе вещей и причинах их падения",
+    title: "Книга IV · О природе вещей и причинах их падения",
     pages: [...tonicIds],
   },
   { title: "Развилка", pages: ["I03"] },
