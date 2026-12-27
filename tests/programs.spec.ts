@@ -209,7 +209,8 @@ test("V03: the music has a real state", async ({ page }) => {
   await expect(
     page.getByText(/— Продолжай, — тихо сказала Саша/),
   ).toBeVisible();
-  expect((await saved(page)).done).toEqual(["V03"]);
+  // Фраза видна ещё до проверки, поэтому ждём саму закладку.
+  await expect.poll(async () => (await saved(page)).done).toEqual(["V03"]);
   await page.reload();
   await expect(
     page.getByText(/— Продолжай, — тихо сказала Саша/),

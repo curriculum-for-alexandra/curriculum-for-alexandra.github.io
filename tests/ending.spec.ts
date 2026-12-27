@@ -41,12 +41,13 @@ test("plan the meeting, close the book, come back later", async ({
   const plan = page.getByRole("list", { name: "План встречи" });
   await expect(plan.getByRole("listitem")).toHaveCount(5);
   await expect(plan.locator("code")).toHaveText([
-    'meeting.city = "Ереван"',
+    "meeting.city",
     "meeting.daysUntil",
     "meeting.isConfirmed",
-    "kirill.say()",
     "console.log()",
   ]);
+  const farewell = plan.getByRole("listitem").nth(3);
+  await expect(farewell).toHaveText("Пускай Кирилл скажет прощальную фразу.");
   const marks = plan.getByRole("img", { name: "Выполнено" });
   await expect(marks).toHaveCount(0);
   const memo = page.getByRole("complementary", { name: "Памятка" });
@@ -94,6 +95,7 @@ test("plan the meeting, close the book, come back later", async ({
 
   await run('let bye = "Береги чемодан, Ес!"\nkirill.say(bye)');
   await expect(marks).toHaveCount(4);
+  await expect(farewell).toHaveAttribute("data-done", "true");
   await expect(page.getByText(/Осталось убедиться/)).toBeVisible();
   await expect(button(page, "Закрыть книгу")).toHaveCount(0);
   await run("console.log(meeting.isConfirmed)");

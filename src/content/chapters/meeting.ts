@@ -27,22 +27,12 @@ export const memo: [string, string, Page][] = [
   ["Показать результат", "console.log(a)", "V02"],
   ["Комментарий", "// заметка для людей", "V02"],
 ];
+/** Свойство для отметки, код (можно без него) и пояснение. */
 export const meetingSteps = [
-  ["city", 'meeting.city', " нужно выбрать другой город."],
-  [
-    "daysUntil",
-    "meeting.daysUntil",
-    "число дней до встречи.",
-  ],
-  [
-    "isConfirmed",
-    "meeting.isConfirmed",
-    "подтверди встречу значением.",
-  ],
-  [
-    "shown",
-    "Пускай Кирилл скажет прощальную фразу.",
-  ],
+  ["city", "meeting.city", " нужно выбрать другой город."],
+  ["daysUntil", "meeting.daysUntil", "число дней до встречи."],
+  ["isConfirmed", "meeting.isConfirmed", "подтверди встречу значением."],
+  ["farewell", "", "Пускай Кирилл скажет прощальную фразу."],
   [
     "shown",
     "console.log()",

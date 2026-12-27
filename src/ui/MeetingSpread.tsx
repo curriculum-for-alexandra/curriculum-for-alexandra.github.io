@@ -193,7 +193,12 @@ export function MeetingSpread({
                 <ol aria-label="План встречи">
                   {meetingSteps.map(([key, name, instruction]) => (
                     <li key={key} data-done={!!p.state[key]}>
-                      <code>{name}</code> — {instruction}
+                      {name && (
+                        <>
+                          <code>{name}</code> —{" "}
+                        </>
+                      )}
+                      {instruction}
                       {!!p.state[key] && (
                         <span aria-label="Выполнено" role="img">
                           {" "}
