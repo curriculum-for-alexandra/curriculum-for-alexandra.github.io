@@ -70,10 +70,6 @@ p {
     serif;
   padding: 8px 36px;
 }
-.primary:after {
-  content: " →";
-  margin-left: 0.55em;
-}
 .primary:hover {
   background: #24645b;
   text-decoration: none;
@@ -726,11 +722,6 @@ dialog hr {
   margin-top: 12px;
   border-top: 1px solid #b98a49;
 }
-.chapter[data-variable="true"] {
-  letter-spacing: 0.115em;
-  margin-inline: -7%;
-  text-wrap: balance;
-}
 @media (max-width: 760px) {
   .dialogActions {
     gap: 8px;
@@ -787,12 +778,39 @@ dialog hr {
   margin-bottom: 1%;
 }
 .book[data-airport="true"] .story {
-  margin: 0 1%;
+  margin: 0 2.5%;
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphenate-limit-before: 3;
+  -webkit-hyphenate-limit-after: 3;
+  hyphenate-limit-chars: 7 3 3;
   font-size: clamp(17px, 1.37vw, 20px);
   line-height: 1.33;
 }
 .book[data-airport="true"] article button {
   max-width: 100%;
+}
+.refresh[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+.refresh[aria-disabled="true"]:hover {
+  background: #144e45;
+}
+.outage {
+  margin: 6px 2.5% 0;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #753421;
+}
+.outage code {
+  font:
+    0.9em Menlo,
+    monospace;
+  color: #12536b;
+  white-space: nowrap;
+  user-select: all;
 }
 .flightBoard {
   position: absolute;
@@ -810,6 +828,38 @@ dialog hr {
   font:
     3.25cqw/1.14 Georgia,
     serif;
+}
+.flightBoard[data-broken="true"] {
+  color: #ffa579;
+  background: repeating-linear-gradient(#132f35 0 3px, #081419 3px 5px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flightBoard[data-broken="true"] tbody {
+    animation: glitch 1.7s steps(1) infinite;
+  }
+}
+@keyframes glitch {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 0.35;
+    transform: translateX(3px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-2px);
+  }
+  54% {
+    transform: none;
+  }
+  78% {
+    opacity: 0.6;
+  }
+  81% {
+    opacity: 1;
+  }
 }
 .flightBoard th {
   height: 1.6em;
@@ -884,13 +934,13 @@ dialog hr {
     margin-top: 10px;
     text-align: center;
   }
+  .outage {
+    order: 3;
+  }
   .book[data-airport="true"] article button {
     order: 2;
     font-size: clamp(15px, 4.7vw, 19px);
     padding-inline: 8px;
-  }
-  .book[data-airport="true"] article button:after {
-    display: none;
   }
 }
 

@@ -6,22 +6,29 @@ export function Journey({
   stage,
   airport = false,
   status,
+  broken = false,
+  spells = false,
+  shared = false,
 }: {
   stage: Page;
   airport?: boolean;
   status?: string;
+  broken?: boolean;
+  /** Вторая страница CosmoScript. */
+  spells?: boolean;
+  shared?: boolean;
 }) {
   const atGate = stage === "airport";
   const { src, alt, width, height } = atGate
     ? plates.airport
     : stage === "bench" || stage === "cosmo"
-      ? plates[stage]
+      ? plates[spells ? "spells" : stage]
       : stage === "I03" && airport
         ? plates.sky
         : stage === "memory"
           ? plates.coffee
           : stage === "V02"
-            ? plates.mandarin
+            ? plates[shared ? "sharedMandarin" : "mandarin"]
             : stage === "V01"
               ? plates.monastery
               : plates.road;
@@ -36,7 +43,11 @@ export function Journey({
         <img {...{ src, alt, width, height }} />
       )}
       {status && (
-        <table className={s.flightBoard} aria-label="Табло вылетов">
+        <table
+          className={s.flightBoard}
+          aria-label="Табло вылетов"
+          data-broken={broken}
+        >
           <thead>
             <tr>
               <th scope="col">Рейс</th>

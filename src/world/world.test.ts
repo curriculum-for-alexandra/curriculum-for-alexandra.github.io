@@ -84,9 +84,33 @@ describe("Kirill", () => {
     expect(play(look, look, "think", look, look).eggs).toEqual([]);
     expect(play(look, look, look, look, look).eggs).toEqual(["F05"]);
   });
-  it("wonders about standing up on the third thought", () => {
-    const state = play("standUp", "sitDown", "think", "think", "think").state;
-    expect(state.reaction?.text).toBe(lines.updown);
+  it("does not repeat a thought until all of them have been thought", () => {
+    const thoughts = (...names: string[]) =>
+      names.flatMap((name, i) =>
+        name === "think"
+          ? [play(...names.slice(0, i + 1)).state.reaction?.text]
+          : [],
+      );
+    const think = "think";
+    expect(thoughts(think, think, think, think, think, think)).toEqual([
+      lines.dualism,
+      ...lines.thoughts,
+      lines.thoughts[0],
+    ]);
+    // Вставания посреди размышлений добавляют мысль, но не сбивают очередь.
+    expect(
+      thoughts(think, think, "standUp", "sitDown", think, think, think),
+    ).toEqual([
+      lines.dualism,
+      lines.thoughts[0],
+      lines.updown,
+      lines.thoughts[1],
+      lines.thoughts[2],
+    ]);
+    expect(thoughts("standUp", "sitDown", think, think)).toEqual([
+      lines.dualism,
+      lines.updown,
+    ]);
   });
 });
 

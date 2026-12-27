@@ -7,7 +7,7 @@ const saved = (page: Page) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
 // Стрелка у главной кнопки входит в её доступное имя.
 const button = (page: Page, name: string) =>
-  page.getByRole("button", { name: new RegExp("^" + name + "( →)?$") });
+  page.getByRole("button", { name: new RegExp("^" + name + "$") });
 const output = (page: Page) =>
   page.getByRole("list", { name: "Вывод программы" }).getByRole("listitem");
 async function open(page: Page, id: "V01" | "V02" | "V03") {
@@ -27,6 +27,9 @@ test("V02: lessons, own experiments and sharing the mandarin", async ({
   page,
 }) => {
   const field = await open(page, "V02");
+  const whole = page.locator('article img[alt*="последний мандарин"]');
+  const shared = page.locator('article img[alt*="по половинке мандарина"]');
+  await expect(whole).toBeVisible();
   await expect(page.getByText("— Пополам?")).toBeVisible();
   await expect(page.getByAltText(/последний мандарин/)).toBeVisible();
   for (const [i, card] of cards.V02.entries()) {
@@ -55,6 +58,7 @@ test("V02: lessons, own experiments and sharing the mandarin", async ({
   await button(page, "Выполнить").click();
   await expect(output(page)).toHaveText(["0.5number"]);
   await expect(page.getByText(/сам превратил её в число/)).toBeVisible();
+  await expect(whole).toBeVisible();
   expect((await saved(page)).done).toEqual([]);
 
   const before = await saved(page);
@@ -80,13 +84,14 @@ test("V02: lessons, own experiments and sharing the mandarin", async ({
   await expect(field).toHaveValue(own + "log(portion)");
   await button(page, "Выполнить").click();
   await expect(page.getByText("— Удивительная точность.")).toBeVisible();
-  await expect(page.getByRole("img", { name: /половинки/ })).toBeVisible();
+  await expect(shared).toBeVisible();
   expect(await saved(page)).toMatchObject({
     done: ["V02"],
     glossary: ["V02"],
     programs: { V02: { complete: true, task: true } },
   });
   await page.reload();
+  await expect(shared).toBeVisible();
   await expect(page.getByText("— Удивительная точность.")).toBeVisible();
   await page.getByRole("button", { name: /Справочник/ }).click();
   for (const term of ["typeof", "Присваивание", "Комментарий", "Соединение"])
@@ -101,7 +106,7 @@ test("V01: a style, a variable and the browser console", async ({ page }) => {
   await expect(page.getByAltText(/древний храм/)).toBeVisible();
   await field.fill("");
   await field.pressSequentially("kirill.");
-  await page.getByRole("option", { name: "sayInStyle()" }).click();
+  await page.getByRole("option", { name: "speak()" }).click();
   await field.pressSequentially('"poetic"');
   await field.press("Control+Enter");
   await expect(page.getByRole("alert")).toContainText("Такого стиля");
@@ -112,18 +117,18 @@ test("V01: a style, a variable and the browser console", async ({ page }) => {
   await button(page, "Перейти к заданию").click();
   await button(page, "Выполнить").click();
   await expect(page.getByText("Смотри, какой красивый храм.")).toBeVisible();
-  await field.fill('kirill.sayInStyle("kirill")');
+  await field.fill('kirill.speak("kirill")');
   await button(page, "Выполнить").click();
   await expect(page.getByText(/дуализме\?/)).toBeVisible();
   await expect(page.getByText(/через переменную/)).toBeVisible();
-  await page.evaluate(() => window.kirill!.sayInStyle("academic"));
+  await page.evaluate(() => window.kirill!.speak("academic"));
   await expect(page.getByText(/поразительную сохранность/)).toBeVisible();
-  expect(
-    await page.evaluate(() => window.kirill!.sayInStyle("poetic")),
-  ).toContain("Такого стиля");
+  expect(await page.evaluate(() => window.kirill!.speak("poetic"))).toContain(
+    "Такого стиля",
+  );
   expect((await saved(page)).done).toEqual([]);
 
-  await field.fill("let mood = 'kirill'\nkirill.sayInStyle(mood)");
+  await field.fill("let mood = 'kirill'\nkirill.speak(mood)");
   await button(page, "Выполнить").click();
   await expect(page.getByText(/хочу выйти посмотреть храм/)).toBeVisible();
   await button(page, "Продолжить").click();
@@ -135,6 +140,7 @@ test("V03: the music has a real state", async ({ page }) => {
   const field = await open(page, "V03");
   const on = page.getByRole("img", { name: /гремит музыка/ });
   const off = page.getByRole("img", { name: /Радио молчит/ });
+  const singing = page.getByRole("img", { name: /Водитель поёт/ });
   await expect(on).toBeVisible();
   await expect(off).toHaveCount(0);
   await expect(page.getByText(/внезапно включил музыку/)).toBeVisible();
@@ -172,10 +178,13 @@ test("V03: the music has a real state", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("это строка");
   await run("marshrutka.setVolume(0)");
   await expect(page.getByText(/с громкостью 0/)).toBeVisible();
-  await expect(off).toBeVisible();
+  await expect(singing).toBeVisible();
+  await expect(page.getByText(/сольное исполнение/)).toBeVisible();
+  await run("marshrutka.volume = 100");
+  await expect(on).toBeVisible();
   await run("marshrutka.volume = 40");
   await expect(page.getByText(/всё ещё играет/)).toBeVisible();
-  await expect(on).toBeVisible();
+  await expect(singing).toBeVisible();
   await expect(page.getByLabel("Громкость 40")).toBeVisible();
 
   const before = await saved(page);
@@ -183,20 +192,28 @@ test("V03: the music has a real state", async ({ page }) => {
   await field.fill("marshrutka.turnOffTheMusic()");
   await field.press("Control+Enter");
   await expect(page.getByText("Музыка выключена, громкость 40.")).toBeVisible();
-  await expect(on).toBeVisible();
+  await expect(singing).toBeVisible();
   await button(page, "К заданию").click();
   expect(await saved(page)).toEqual(before);
 
   await run("marshrutka.isMusicOn = false");
+  await expect(page.getByText("Музыка резко оборвалась.")).toBeVisible();
+  await expect(
+    page.getByText(/— Продолжай, — тихо сказала Саша/),
+  ).toBeVisible();
   await expect(page.getByText(/Осталось проверить/)).toBeVisible();
   expect((await saved(page)).done).toEqual([]);
   await page.reload();
   await expect(off).toBeVisible();
   await run("console.log(marshrutka.isMusicOn)");
-  await expect(page.getByText("— Молчу.")).toBeVisible();
+  await expect(
+    page.getByText(/— Продолжай, — тихо сказала Саша/),
+  ).toBeVisible();
   expect((await saved(page)).done).toEqual(["V03"]);
   await page.reload();
-  await expect(page.getByText("— Молчу.")).toBeVisible();
+  await expect(
+    page.getByText(/— Продолжай, — тихо сказала Саша/),
+  ).toBeVisible();
 
   // Консоль браузера управляет той же маршруткой.
   expect(
@@ -207,13 +224,17 @@ test("V03: the music has a real state", async ({ page }) => {
       return [bus.from, bus.isMusicOn, bus.volume, bus.setVolume(300)];
     }),
   ).toEqual(["Yerevan", true, 70, "Громкость — это число от 0 до 100."]);
-  await expect(on).toBeVisible();
+  await expect(singing).toBeVisible();
   await expect(page.getByLabel("Громкость 70")).toBeVisible();
-  await expect(page.getByText("— Молчу.")).toHaveCount(0);
+  await expect(page.getByText(/— Продолжай, — тихо сказала Саша/)).toHaveCount(
+    0,
+  );
   await run("marshrutka.volume");
   await expect(output(page)).toHaveText(["70number"]);
   await run("marshrutka.turnOffTheMusic()\nmarshrutka.isMusicOn");
-  await expect(page.getByText("— Молчу.")).toBeVisible();
+  await expect(
+    page.getByText(/— Продолжай, — тихо сказала Саша/),
+  ).toBeVisible();
   await page.getByRole("button", { name: /Справочник/ }).click();
   await expect(page.getByRole("dialog")).toContainText("Состояние объекта");
   await page.keyboard.press("Escape");
@@ -255,7 +276,7 @@ test("old bookmark from the removed spread keeps its progress", async ({
     key,
   );
   await page.reload();
-  await expect(page.locator("h1")).toHaveText("Мандариновая опись");
+  await expect(page.locator("h1")).toHaveText("Мандарин неопределённого типа");
   await expect(page.getByRole("status")).toHaveCount(0);
   await button(page, "Дальше ›").click();
   await expect(page.getByText("2 из 5")).toBeVisible();
@@ -271,7 +292,7 @@ test("old bookmark from the removed spread keeps its progress", async ({
     .getByRole("button")
     .allTextContents();
   const at = (title: string) => entries.findIndex((t) => t.startsWith(title));
-  expect(at("Храм")).toBe(at("Мандариновая опись") + 1);
+  expect(at("Храм")).toBe(at("Мандарин неопределённого типа") + 1);
 });
 
 for (const [width, height] of [

@@ -97,6 +97,8 @@ export const marshrutka: WorldObject<BusState> = {
     },
   ],
 };
+export const driverSings = (state: BusState) =>
+  state.isMusicOn && state.volume < freshBus.volume;
 export const audible = (state: BusState) => state.isMusicOn && state.volume > 0;
 export const describeMusic = (state: BusState) =>
   (state.isMusicOn ? "Музыка включена" : "Музыка выключена") +

@@ -28,9 +28,8 @@ test("transitions finish, can be interrupted and respect keyboard input", async 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(button("Оглавление")).toBeFocused();
   await idle();
-  await button("Обновить табло").evaluate((el) => {
-    for (let i = 0; i < 10; i++) (el as HTMLButtonElement).click();
-  });
+  for (let i = 0; i < 10; i++) await button("Обновить табло").click();
+  await expect(button("Отправиться искать маршрутку")).toBeEnabled();
   await button("Отправиться искать маршрутку").press("Enter");
   await button("Открыть найденную книгу").press("Enter");
   await expect(page.locator("h1")).toHaveText("CosmoScript");

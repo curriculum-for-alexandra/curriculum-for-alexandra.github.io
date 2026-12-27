@@ -43,7 +43,7 @@ export const pages = {
   cosmo: { title: "CosmoScript", next: "P01", folio: 6 },
   P01: { title: "Право первого слова", next: "P02", folio: 8 },
   P02: { title: "На три счёта", next: "V02", folio: 10 },
-  V02: { title: "Мандариновая опись", next: "V01", folio: 12 },
+  V02: { title: "Мандарин неопределённого типа", next: "V01", folio: 12 },
   V01: { title: "Храм", next: "V03", folio: 14 },
   V03: { title: "Тише едешь", next: "V04", folio: 16 },
   V04: {
@@ -79,6 +79,8 @@ export const chapters = [
   { title: "Пролог", pages: ["airport", "bench", "cosmo"] },
   {
     title: "Глава I · Некоторые свойства Кирилла",
+    // Название видно в оглавлении, но не над заголовками разворотов.
+    unlabelled: true,
     pages: ["P01", "P02", "V02", "V01", "V03", "V04", "farewell"],
   },
   {
@@ -92,4 +94,4 @@ export const chapters = [
   },
   { title: "Развилка", pages: ["I03"] },
   { title: "Эпилог", pages: ["letter"] },
-] satisfies { title: string; pages: Page[] }[];
+] satisfies { title: string; unlabelled?: true; pages: Page[] }[];

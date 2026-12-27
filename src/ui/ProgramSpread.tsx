@@ -14,6 +14,7 @@ import {
   cards,
   conversion,
   programEndings,
+  radioStory,
   speak,
   type ProgramId,
 } from "../content/chapters/programs";
@@ -21,10 +22,15 @@ import type { Bookmark, bookReducer } from "../engine/bookReducer";
 import { judge, type Verdict } from "../engine/exercises/programs";
 import type { ProgramProgress } from "../engine/exercises/progress";
 import { runProgram, trialFor, type Outcome } from "../world/program";
-import { freshBus, marshrutka, type BusState } from "../world/marshrutka";
+import {
+  driverSings,
+  freshBus,
+  marshrutka,
+  type BusState,
+} from "../world/marshrutka";
 import { scene } from "../world/scene";
 import { Editor } from "./Editor";
-import { Halves, Paragraphs, Rule } from "./Elements";
+import { Paragraphs, Rule } from "./Elements";
 import { LessonEditor } from "./LessonEditor";
 import { smooth } from "./motion";
 import { Output } from "./Output";
@@ -170,14 +176,30 @@ export function ProgramSpread({ id, heading, book, dispatch, go }: Props) {
   const verdict = last?.verdict;
   const messages = verdict?.messages ?? [];
   const solved = !!verdict?.ok;
+  const radioLines =
+    bus && driverSings(bus)
+      ? [bus.volume === 0 ? radioStory.solo : radioStory.singing]
+      : bus && p.task && !bus.isMusicOn
+        ? [
+            bus.volume === 0 ? radioStory.offAfterSolo : radioStory.off,
+            ...programEndings.V03,
+          ]
+        : undefined;
   const final = p.card === lessons.length - 1;
   return (
     <Sheets heading={heading}>
       <article className={s.page}>
         <div className={b.scene}>
-          {bus ? <Radio state={bus} /> : <Journey stage={id} />}
+          {bus ? (
+            <Radio state={bus} />
+          ) : (
+            <Journey stage={id} shared={id === "V02" && solved} />
+          )}
         </div>
-        <div className={b.story + " " + s.story}>
+        <div
+          className={b.story + " " + s.story}
+          data-radio-story={!!radioLines}
+        >
           {p.task && <Output run={last} lesson={false} />}
           <div aria-live="polite" className={s.reaction}>
             {speech?.slice(-3).map(({ text }, i) => (
@@ -185,22 +207,18 @@ export function ProgramSpread({ id, heading, book, dispatch, go }: Props) {
                 {text}
               </div>
             ))}
+            {radioLines && <Paragraphs lines={radioLines} />}
             {messages.map((line) => (
               <p key={line}>{line}</p>
             ))}
-            {solved && (
+            {solved && !radioLines && (
               <>
                 <Paragraphs lines={programEndings[id]} />
-                {id === "V02" && (
-                  <>
-                    <Halves label="Две половинки мандарина" />
-                    <small>{conversion}</small>
-                  </>
-                )}
+                {id === "V02" && <small>{conversion}</small>}
               </>
             )}
           </div>
-          {!speech?.length && !messages.length && !solved && (
+          {!radioLines && !speech?.length && !messages.length && !solved && (
             <Paragraphs lines={stories[id]} />
           )}
         </div>

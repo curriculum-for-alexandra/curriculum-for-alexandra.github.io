@@ -50,17 +50,19 @@ export function perform(
         if (next.cycles >= 3 && !found.includes("F04")) egg = "F04";
       }
       break;
-    case "think": {
-      next.thinks = state.thinks + 1;
-      const extra = state.stoodOnce && state.satOnce ? [lines.updown] : [];
-      const later = [...extra, ...lines.thoughts];
+    case "think":
       reaction.kind = "thought";
-      reaction.text =
-        next.thinks <= 2
-          ? lines.dualism
-          : later[(next.thinks - 3) % later.length];
+      // Мысль о вставаниях приходит один раз и не сбивает очередь остальных.
+      if (state.thinks && state.stoodOnce && state.satOnce && !state.puzzled) {
+        reaction.text = lines.updown;
+        next.puzzled = true;
+        break;
+      }
+      reaction.text = state.thinks
+        ? lines.thoughts[(state.thinks - 1) % lines.thoughts.length]
+        : lines.dualism;
+      next.thinks = state.thinks + 1;
       break;
-    }
     case "lookAround":
       next.looks = state.looks + 1;
       next.lookStreak = state.lookStreak + 1;

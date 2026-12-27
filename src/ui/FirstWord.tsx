@@ -39,20 +39,20 @@ type Props = {
 const start = "kirill";
 
 export function FirstWord({ heading, book, dispatch, go }: Props) {
-  const done = book.done.includes("P01");
+  const passed = book.done.includes("P01");
   const state: KirillState = book.kirill ?? {
     ...freshKirill,
     // Старая закладка: задание уже выполнено в прежней версии разворота.
-    opened: done || !!book.ticketLine,
-    dot: done || !!book.ticketLine,
-    demo: done && !book.ticketLine,
+    opened: passed || !!book.ticketLine,
+    dot: passed || !!book.ticketLine,
+    demo: passed && !book.ticketLine,
   };
+  const done = passed && !state.replay;
   const source =
     state.draft ??
     (done || book.ticketLine ? speechCode(book.ticketLine ?? sample) : start);
   const [error, setError] = useState("");
   const [hint, setHint] = useState(0);
-  const [reread, setReread] = useState(false);
 
   // Консоль может вызвать несколько команд до следующей отрисовки.
   const live = useRef({ state, secrets: book.secrets });
@@ -66,13 +66,21 @@ export function FirstWord({ heading, book, dispatch, go }: Props) {
   function execute(command: Command, draft: string, demo: boolean) {
     const { state: before, secrets } = live.current;
     const result = perform(before, command, secrets);
-    commit({ ...result.state, draft, demo });
+    const spoken =
+      command.type === "call" && command.name === "say"
+        ? say(command.arg!, demo)
+        : undefined;
+    commit({
+      ...result.state,
+      draft,
+      demo,
+      replay: spoken?.ok ? undefined : before.replay,
+    });
     if (result.egg) {
       live.current.secrets = [...secrets, result.egg];
       dispatch({ type: "discover", id: result.egg });
     }
-    if (command.type === "call" && command.name === "say")
-      dispatch({ type: "run", id: "P01", result: say(command.arg!, demo) });
+    if (spoken) dispatch({ type: "run", id: "P01", result: spoken });
     setError("");
   }
   function run() {
@@ -124,21 +132,26 @@ export function FirstWord({ heading, book, dispatch, go }: Props) {
     [],
   );
 
+  // Прогресс остаётся в закладке, а сам разворот начинается заново.
+  function restart() {
+    commit({ ...freshKirill, draft: start, replay: passed || undefined });
+    setError("");
+    setHint(0);
+  }
   function nextHint() {
     if (hint === 2) edit(speechCode(sample), true);
     setHint(Math.min(3, hint + 1));
   }
-  const intro = !state.opened || reread;
   const reaction = state.reaction;
 
-  if (intro)
+  if (!state.opened)
     return (
       <Sheets heading={heading}>
         <article>
           <div className={b.scene + " " + s.opening}>
             <Journey stage="P01" />
           </div>
-          <div className={b.story}>
+          <div className={b.story + " " + s.intro}>
             <Paragraphs lines={scene.left} />
           </div>
         </article>
@@ -151,10 +164,10 @@ export function FirstWord({ heading, book, dispatch, go }: Props) {
           <button
             className={b.primary}
             onClick={() =>
-              smooth(() => {
-                setReread(false);
-                commit({ ...live.current.state, opened: true });
-              }, "forward")
+              smooth(
+                () => commit({ ...live.current.state, opened: true }),
+                "forward",
+              )
             }
           >
             Заглянуть в книгу
@@ -196,7 +209,7 @@ export function FirstWord({ heading, book, dispatch, go }: Props) {
         )}
         <button
           className={s.reread}
-          onClick={() => smooth(() => setReread(true))}
+          onClick={() => smooth(restart, "backward")}
         >
           Перечитать сцену
         </button>

@@ -86,10 +86,35 @@
 .right {
   padding-bottom: 24px;
 }
-.right > div:first-child {
+.right .plan {
   font-size: 16.5px;
   line-height: 1.36;
   margin-bottom: 8px;
+}
+.plan ol {
+  margin: 0.45em 0;
+  padding-left: 1.4em;
+  text-align: left;
+  text-wrap: pretty;
+}
+.plan li + li {
+  margin-top: 0.2em;
+}
+.plan li::marker {
+  color: #8d342c;
+}
+.plan code {
+  font:
+    0.87em Menlo,
+    monospace;
+  color: #12536b;
+}
+.plan li[data-done="true"],
+.plan li[data-done="true"]::marker {
+  color: #145046;
+}
+.plan span {
+  font-weight: bold;
 }
 .right .arrival {
   font-size: clamp(18px, 1.5vw, 21px);

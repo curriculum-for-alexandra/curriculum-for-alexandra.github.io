@@ -152,3 +152,16 @@ it("an earlier success on this page survives a new experiment and a skip", () =>
   b = bookReducer(b, { type: "go", page: "cover" });
   expect(b.resume).toBe("farewell");
 });
+
+it("renames the temple method without rewriting strings or comments", () => {
+  const prefix =
+    '// kirill.sayInStyle()\nlet note = "kirill.sayInStyle"\nlet vocabulary = "kirill"\n';
+  const code = prefix + "kirill.sayInStyle(vocabulary)";
+  const old = { ...program, code, complete: true };
+  const { state } = open({ programs: { V01: old }, done: ["V01"] });
+  expect(state.programs?.V01).toEqual({
+    ...old,
+    code: prefix + "kirill.speak(vocabulary)",
+  });
+  expect(state.done).toEqual(["V01"]);
+});

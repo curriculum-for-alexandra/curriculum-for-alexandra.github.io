@@ -143,7 +143,65 @@ test("draft, eggs and old bookmarks survive reload", async ({ page }) => {
   expect((await saved(page)).ticketLine).toBe("Старая реплика");
 });
 
+test("rereading starts the scene over and keeps the progress", async ({
+  page,
+}) => {
+  const editor = await openP01(page);
+  const click = async (name: string) => {
+    await page.getByRole("button", { name }).click();
+    await idle(page);
+  };
+  const run = async (code: string) => {
+    await editor.fill(code);
+    await editor.press("Control+Enter");
+    await idle(page);
+  };
+  const ending = page.getByText("Александра медленно закрыла");
+  const next = page.getByRole("button", { name: "Продолжить" });
+  const fresh = async () => {
+    await expect(editor).toHaveValue("kirill");
+    await expect(page.getByRole("img", { name: "Кирилл сидит" })).toBeVisible();
+    await expect(page.getByText(/Поставь точку/)).toBeVisible();
+    await expect(page.locator("aside")).toHaveCount(0);
+    await expect(ending).toHaveCount(0);
+    await expect(next).toHaveCount(0);
+  };
+  await click("Подсказка");
+  await run("kirill.standUp()");
+  await editor.fill("kirill.jump()");
+  await click("Выполнить");
+  await click("Перечитать сцену");
+  await expect(editor).toHaveCount(0);
+  await click("Заглянуть в книгу");
+  await fresh();
+  await expect(page.getByRole("button", { name: "Подсказка" })).toBeVisible();
+
+  await run('kirill.say("Первая")');
+  await expect(ending).toBeVisible();
+  await click("Перечитать сцену");
+  await page.reload();
+  await click("Заглянуть в книгу");
+  await fresh();
+  await page.reload();
+  await fresh();
+  expect(await saved(page)).toMatchObject({
+    done: ["P01"],
+    ticketLine: "Первая",
+  });
+  expect(await page.evaluate(() => window.kirill!.isStanding)).toBe(false);
+  await click("Справочник");
+  await expect(page.getByRole("dialog").locator("dt")).toHaveCount(4);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await run('kirill.say("")');
+  await expect(ending).toHaveCount(0);
+  await run('kirill.say("Вторая")');
+  await expect(ending).toBeVisible();
+  await expect(next).toBeVisible();
+});
+
 for (const [width, height] of [
+  [1280, 650],
   [1280, 800],
   [1440, 900],
   [1512, 982],
@@ -165,6 +223,12 @@ for (const [width, height] of [
     await page.getByRole("button", { name: /Оглавление/ }).click();
     await page.getByRole("button", { name: "Право первого слова" }).click();
     await shot("intro");
+    const bottom = async (selector: string) => {
+      const box = (await page.locator(selector).last().boundingBox())!;
+      return box.y + box.height;
+    };
+    const folio = (await page.locator("footer").boundingBox())!;
+    expect(await bottom("article p")).toBeLessThan(folio.y);
     await page.getByRole("button", { name: "Заглянуть в книгу" }).click();
     await shot("discovery");
     const editor = page.getByRole("textbox");

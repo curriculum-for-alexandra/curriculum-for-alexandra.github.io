@@ -1,3 +1,4 @@
+import { tokenizer } from "acorn";
 import { validPrograms } from "../engine/exercises/progress";
 import { validTonic } from "../engine/tonic/progress";
 import { flightStatuses } from "../content/chapters/prologue";
@@ -44,6 +45,33 @@ function migrate(b: Bookmark) {
     if (old[field] === "road") old[field] = pages.P02.next;
   delete old.answers;
 }
+// Обновляем только обращения к методу, сохраняя строки и комментарии.
+function migrateTemple(code: string) {
+  if (!code.includes("sayInStyle")) return code;
+  let result = "";
+  let start = 0;
+  let receiver = false;
+  let member = false;
+  try {
+    for (const token of tokenizer(code, { ecmaVersion: "latest" })) {
+      if (
+        member &&
+        token.type.label === "name" &&
+        code.slice(token.start, token.end) === "sayInStyle"
+      ) {
+        result += code.slice(start, token.start) + "speak";
+        start = token.end;
+      }
+      member = receiver && token.type.label === ".";
+      receiver =
+        token.type.label === "name" &&
+        code.slice(token.start, token.end) === "kirill";
+    }
+  } catch {
+    // В черновике может быть незакрытая строка. Оставляем хвост как есть.
+  }
+  return result + code.slice(start);
+}
 function validKirill(k: unknown) {
   if (!k || typeof k !== "object" || Array.isArray(k)) return false;
   const state = k as Record<string, unknown>;
@@ -53,6 +81,9 @@ function validKirill(k: unknown) {
       ([name, value]) => typeof state[name] === typeof value,
     ) &&
     (state.draft === undefined || typeof state.draft === "string") &&
+    [state.replay, state.puzzled].every(
+      (flag) => flag === undefined || typeof flag === "boolean",
+    ) &&
     (reaction === undefined ||
       (!!reaction &&
         ["value", "action", "thought", "speech"].includes(
@@ -79,6 +110,8 @@ export function load(): { state: Bookmark; mode: Mode } {
     if (valid(b)) {
       if (b.programs !== undefined && !validPrograms(b.programs))
         delete b.programs;
+      const temple = b.programs?.V01;
+      if (temple) temple.code = migrateTemple(temple.code);
       if (b.meeting !== undefined && !validProgress(b.meeting))
         delete b.meeting;
       if (b.tonic !== undefined && !validTonic(b.tonic)) delete b.tonic;

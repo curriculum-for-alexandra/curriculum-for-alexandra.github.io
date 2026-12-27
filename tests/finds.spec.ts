@@ -49,6 +49,7 @@ test("keyboard finds, reduced motion, replay and storage", async ({
     "Попробуйте маршрутку",
     "Да, нам всё равно что у вас были планы",
   ].entries()) {
+    await expect(update).toBeEnabled();
     await update.press(i % 2 ? "Space" : "Enter");
     if (i === 6) await page.reload();
     await expect(status).toHaveText(line);
@@ -80,11 +81,14 @@ test("keyboard finds, reduced motion, replay and storage", async ({
   await expect(
     page.getByText("краткое пособие по языку управления вселенной"),
   ).toBeVisible();
+  const plate = page.locator("article img");
+  await expect(plate).toHaveAttribute("alt", /планета с кольцами/);
   await shot("cosmo");
   await button("Перелистнуть страницу").press("Enter");
   await expect(page.getByText("Скобка тут же закрылась.")).toBeVisible();
   await page.reload();
   await expect(page.locator("main code")).toHaveCount(3);
+  await expect(plate).toHaveAttribute("alt", /созвездие скачущей козы/);
   await shot("spells");
   await button("Сесть в маршрутку").press("Enter");
   await button("Заглянуть в книгу").press("Enter");

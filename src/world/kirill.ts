@@ -20,11 +20,15 @@ export type KirillState = {
   satOnce: boolean;
   cycles: number;
   thinks: number;
+  /** Кирилл уже удивился, что его то поднимают, то сажают. */
+  puzzled?: boolean;
   looks: number;
   lookStreak: number;
   hungrySeen: boolean;
   draft?: string;
   demo: boolean;
+  /** Сцену проходят заново: разворот снова ждёт первую реплику. */
+  replay?: boolean;
   reaction?: Reaction;
 };
 export const freshKirill: KirillState = {
@@ -109,7 +113,7 @@ export const kirill: WorldObject<KirillState> = {
     method("stopJuggle", "Прекратить жонглировать", ["P02"]),
     {
       ...method(
-        "sayInStyle",
+        "speak",
         "Сказать в выбранном стиле",
         ["V01"],
         [

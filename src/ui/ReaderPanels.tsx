@@ -46,13 +46,16 @@ export function Contents({ book, go }: Props) {
 }
 
 export function Glossary({ book, go }: Props) {
-  const known = book.kirill?.opened
-    ? book.done.includes("P01")
+  const scene = book.kirill;
+  // Перечитывание сцены не отнимает уже известных слов.
+  const known =
+    scene && book.done.includes("P01")
       ? 4
-      : book.kirill.dot
-        ? 3
-        : 1
-    : 0;
+      : scene?.opened
+        ? scene.dot
+          ? 3
+          : 1
+        : 0;
   const terms = chapters
     .flatMap((chapter) => chapter.pages as Page[])
     .filter(isProgram)

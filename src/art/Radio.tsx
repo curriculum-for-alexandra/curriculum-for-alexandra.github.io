@@ -1,25 +1,31 @@
-import { audible, type BusState } from "../world/marshrutka";
+import { driverSings, type BusState } from "../world/marshrutka";
 import { plates } from "./plates";
 import b from "../ui/Book.module.css";
 import s from "./Radio.module.css";
 
 export function Radio({ state }: { state: BusState }) {
-  const playing = audible(state);
-  const { musicOn, musicOff } = plates;
+  const { musicOn, musicOff, driverSinging } = plates;
+  const frame = !state.isMusicOn
+    ? musicOff
+    : driverSings(state)
+      ? driverSinging
+      : musicOn;
   return (
     <>
       <div className={b.plate + " " + s.frames}>
-        {[musicOn, musicOff].map(({ src, alt, width, height }) => {
-          const shown = playing === (src === musicOn.src);
-          return (
-            <img
-              key={src}
-              {...{ src, alt, width, height }}
-              data-shown={shown}
-              aria-hidden={!shown}
-            />
-          );
-        })}
+        {[musicOn, driverSinging, musicOff].map(
+          ({ src, alt, width, height }) => {
+            const shown = src === frame.src;
+            return (
+              <img
+                key={src}
+                {...{ src, alt, width, height }}
+                data-shown={shown}
+                aria-hidden={!shown}
+              />
+            );
+          },
+        )}
       </div>
       <div className={s.dial} data-on={state.isMusicOn} aria-live="polite">
         <span aria-hidden="true">♪</span>

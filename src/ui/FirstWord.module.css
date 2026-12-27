@@ -1,5 +1,18 @@
-.opening {
-  width: 74%;
+/* Длинная сцена набрана как «Звартноц»: по краям картинки и мельче обычного. */
+article .opening {
+  margin-bottom: 1.5%;
+}
+article .intro {
+  margin: 0 9.5%;
+  /* Место для номера страницы: на низком экране разворот сожмётся раньше. */
+  padding-bottom: 42px;
+  font-size: clamp(17px, 1.37vw, 20px);
+  line-height: 1.33;
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphenate-limit-before: 3;
+  -webkit-hyphenate-limit-after: 3;
+  hyphenate-limit-chars: 7 3 3;
 }
 .chapterLine {
   font-style: italic;
@@ -20,14 +33,23 @@ article.left {
 }
 .figure {
   position: relative;
-  width: 86%;
-  height: clamp(300px, 48dvh, 510px);
-  mix-blend-mode: multiply;
+  container-type: inline-size;
+  /* Поля и мягкий край — как у иллюстраций на соседних страницах. */
+  width: 85%;
+  margin-bottom: 4%;
+  aspect-ratio: 3 / 2;
+  flex-shrink: 0;
 }
 .figure img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 3% 97%, transparent),
+    linear-gradient(transparent, #000 3% 97%, transparent),
+    radial-gradient(ellipse, #000 65%, #000b 90%, transparent);
+  mask-composite: intersect;
 }
 .bubbles {
   position: absolute;
@@ -44,7 +66,10 @@ article.left {
   box-shadow: 0 2px 6px #38210f38;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  max-height: 24dvh;
+  /* Облачко растёт вместе с картинкой и не выходит за неё. */
+  max-height: 46cqw;
+  font-size: clamp(14px, 3.5cqw, 21px);
+  line-height: 1.35;
   overflow: auto;
 }
 .bubble[data-kind="thought"] {
@@ -126,7 +151,18 @@ article.left {
   }
 }
 @media (max-width: 1099px) {
+  article .intro {
+    padding-bottom: 0;
+  }
   .stage {
     width: 86%;
+  }
+  .bubbles {
+    width: 52%;
+  }
+}
+@media (max-width: 560px) {
+  article .intro {
+    text-align: start;
   }
 }

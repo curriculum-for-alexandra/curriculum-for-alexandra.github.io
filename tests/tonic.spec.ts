@@ -112,7 +112,7 @@ for (const [width, height] of [
         id === "T03" || id === "T04" ? "Продолжить выполнение" : "Выполнить",
       );
       await expect(
-        page.getByRole("button", { name: /^Продолжить( →)?$/ }),
+        page.getByRole("button", { name: /^Продолжить$/ }),
       ).toBeVisible();
       const state = await read(page);
       expect(state.done).toContain(id);
@@ -203,7 +203,7 @@ test("previous bookmark survives a damaged chapter and a paused automatic run", 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await click(page, "Выполнить");
   await expect(
-    page.getByRole("button", { name: /^Продолжить( →)?$/ }),
+    page.getByRole("button", { name: /^Продолжить$/ }),
   ).toBeVisible();
   expect(await read(page)).toMatchObject({
     ticketLine: "Привет!",
@@ -244,7 +244,7 @@ test("long programs keep the live line and controls in view", async ({
   await field.fill(code);
   await field.press("Control+Enter");
   await expect(
-    page.getByRole("button", { name: /^Продолжить( →)?$/ }),
+    page.getByRole("button", { name: /^Продолжить$/ }),
   ).toBeVisible();
   await click(page, "Начать сначала");
   await click(page, "Следующий шаг");

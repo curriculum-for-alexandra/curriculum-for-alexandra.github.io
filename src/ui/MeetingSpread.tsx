@@ -9,7 +9,7 @@ import {
 import { plates } from "../art/plates";
 import { connect, connectObject } from "../bridge/console";
 import { pages, tasks, type Page } from "../content/book";
-import { arrival, goat, memo } from "../content/chapters/meeting";
+import { arrival, goat, meetingSteps, memo } from "../content/chapters/meeting";
 import type { Bookmark, bookReducer } from "../engine/bookReducer";
 import {
   freshProgress,
@@ -187,7 +187,26 @@ export function MeetingSpread({
       <section className={b.right + " " + s.right}>
         {p.open ? (
           <>
-            <div className={b.prompt}>{task.prompt}</div>
+            {!p.complete && (
+              <div className={b.prompt + " " + s.plan}>
+                {task.prompt}
+                <ol aria-label="План встречи">
+                  {meetingSteps.map(([key, name, instruction]) => (
+                    <li key={key} data-done={!!p.state[key]}>
+                      <code>{name}</code> — {instruction}
+                      {!!p.state[key] && (
+                        <span aria-label="Выполнено" role="img">
+                          {" "}
+                          ✓
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+                Пиши каждую команду с новой строки. Можно нажимать «Выполнить»
+                после каждого шага.
+              </div>
+            )}
             <LessonEditor
               page="V04"
               value={p.code}

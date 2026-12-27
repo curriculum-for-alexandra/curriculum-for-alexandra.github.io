@@ -39,8 +39,10 @@ function App() {
     preload(plates.airport.src, { as: "image" });
   } else if (page === "airport") preload(plates.bench.src, { as: "image" });
   else if (page === "bench") preload(plates.cosmo.src, { as: "image" });
-  else if (page === "cosmo") preload(plates.road.src, { as: "image" });
-  else if (page === "P01") preload(mandarins.gift.src, { as: "image" });
+  else if (page === "cosmo") {
+    preload(plates.spells.src, { as: "image" });
+    preload(plates.road.src, { as: "image" });
+  } else if (page === "P01") preload(mandarins.gift.src, { as: "image" });
   else if (page === "P02") preload(plates.mandarin.src, { as: "image" });
   else if (page === "V02") preload(plates.monastery.src, { as: "image" });
   else if (page === "V01") preload(plates.musicOn.src, { as: "image" });

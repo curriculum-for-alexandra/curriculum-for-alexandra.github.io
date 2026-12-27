@@ -89,13 +89,13 @@ describe("programs", () => {
     ["console.constructor('x')", "нет"],
     ["x;".repeat(40), "меньше команд"],
     ['let a = "x";' + "a += a;".repeat(14), "длинная"],
-    ["kirill.sayInStyle()", "один аргумент", "V01"],
-    ["kirill.sayInStyle(3)", "нужна строка", "V01"],
-    ["kirill.sayInStyle(kirill)", "это объект", "V01"],
-    ["kirill.sayInStyle(academic)", "заключи его в кавычки", "V01"],
-    ['kirill.sayInStyle("poetic")', "Такого стиля", "V01"],
-    ["kirill.sayinstyle(1)", "Попробуй sayInStyle", "V01"],
-    ["kirill.sayInStyle", "добавь круглые скобки", "V01"],
+    ["kirill.speak()", "один аргумент", "V01"],
+    ["kirill.speak(3)", "нужна строка", "V01"],
+    ["kirill.speak(kirill)", "это объект", "V01"],
+    ["kirill.speak(academic)", "заключи его в кавычки", "V01"],
+    ['kirill.speak("poetic")', "Такого стиля", "V01"],
+    ["kirill.Speak(1)", "Попробуй speak", "V01"],
+    ["kirill.speak", "добавь круглые скобки", "V01"],
   ])("explains %j", (source, part, id) =>
     expect(run(source, id).error).toContain(part),
   );
@@ -140,12 +140,12 @@ describe("V02 checks meaning", () => {
 describe("V01 checks meaning", () => {
   it.each([
     programTasks.V01.example,
-    "const mood = 'kirill'; kirill.sayInStyle(mood)",
-    'let vocabulary = "ordinary"\nkirill.sayInStyle(vocabulary)\nvocabulary = "kirill"\nkirill.sayInStyle(vocabulary)',
+    "const mood = 'kirill'; kirill.speak(mood)",
+    'let vocabulary = "ordinary"\nkirill.speak(vocabulary)\nvocabulary = "kirill"\nkirill.speak(vocabulary)',
   ])("accepts %j", (source) => expect(check("V01", source).ok).toBe(true));
   it.each([
     [programTasks.V01.starter, "Осталось услышать"],
-    ['kirill.sayInStyle("kirill")', "через переменную"],
+    ['kirill.speak("kirill")', "через переменную"],
     ['let vocabulary = "kirill"', "Кирилл ждёт"],
   ])("explains %j", (source, part) => {
     const { ok, messages } = check("V01", source);
@@ -166,14 +166,14 @@ describe("editor support", () => {
     complete(source, source.length, id)?.items.map((i) => i.name) ?? [];
   it("completes names of the page and of the program", () => {
     expect(names("console.", "V02")).toEqual(["log"]);
-    expect(names("kirill.", "V01")).toEqual(["sayInStyle"]);
+    expect(names("kirill.", "V01")).toEqual(["speak"]);
     expect(names("kirill.", "V02")).toEqual([]);
     expect(names("let portion = 1\nconsole.log(po", "V02")).toEqual([
       "portion",
     ]);
-    expect(
-      names('let vocabulary = "kirill"\nkirill.sayInStyle(vo', "V01"),
-    ).toEqual(["vocabulary"]);
+    expect(names('let vocabulary = "kirill"\nkirill.speak(vo', "V01")).toEqual([
+      "vocabulary",
+    ]);
     const at = complete("console.", 8, "V02")!;
     expect(accept("console.", at, at.items[0])).toEqual({
       value: "console.log()",

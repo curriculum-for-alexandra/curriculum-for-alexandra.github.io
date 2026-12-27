@@ -24,7 +24,7 @@ type Api = {
   lookAround(): string | undefined;
   startJuggle(): string | undefined;
   stopJuggle(): string | undefined;
-  sayInStyle(style: string): string | undefined;
+  speak(style: string): string | undefined;
   listenToJazz(): string | undefined;
 };
 type BusApi = {
@@ -78,7 +78,7 @@ function character(
           case "startJuggle":
           case "stopJuggle":
             return send({ kind: method.name });
-          case "sayInStyle":
+          case "speak":
             if (typeof text !== "string")
               return "Передай стиль речи в кавычках.";
             try {

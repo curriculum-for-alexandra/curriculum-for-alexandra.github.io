@@ -38,7 +38,7 @@ test("all editors and isolated runs", async ({ page }) => {
   await page.goto("./");
   const commands = {
     P02: ["kirill.think()", "критической массы"],
-    V01: ['kirill.sayInStyle("academic")', "поразительную сохранность"],
+    V01: ['kirill.speak("academic")', "поразительную сохранность"],
     V02: ["console.log(typeof mandarins)", '"string"'],
     V03: ["marshrutka.volume", "100"],
     V04: ["typeof meeting.isConfirmed", '"boolean"'],

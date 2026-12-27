@@ -1,6 +1,7 @@
 import cover from "./plates/cover.webp";
 import airport from "./plates/airport.webp";
 import cosmo from "./plates/cosmo.webp";
+import spells from "./plates/spells.webp";
 import bench from "./plates/bench.webp";
 import road from "./plates/road.webp";
 import brew from "./plates/brew.webp";
@@ -8,31 +9,38 @@ import coffee from "./plates/coffee.webp";
 import sky from "./plates/sky.webp";
 import mandarinsGift from "./plates/mandarinsgift.webp";
 import mandarinsJuggling from "./plates/mandarinsjuggling.webp";
+import mandarinsEndless from "./plates/mandarinsendless.webp";
 import mandarinsCaught from "./plates/mandarinscaught.webp";
+import sharedMandarin from "./plates/sharedmandarin.webp";
 import mandarin from "./plates/onemandarin.webp";
 import monastery from "./plates/monastery.webp";
 import musicOn from "./plates/musicon.webp";
+import driverSinging from "./plates/driversinging.webp";
 import musicOff from "./plates/musicoff.webp";
 import goat from "./plates/goat.webp";
 import tbilisi from "./plates/tbilisi.webp";
 import room from "./room.webp";
 
 const landscape = { width: 1536, height: 1024 };
-const square = { width: 1254, height: 1254 };
 export const mandarins = {
   gift: {
     src: mandarinsGift,
-    ...square,
+    ...landscape,
     alt: "Попутчица с золотой брошью вручает Кириллу три мандарина",
   },
   juggling: {
     src: mandarinsJuggling,
-    ...square,
+    ...landscape,
     alt: "Кирилл жонглирует тремя мандаринами, попутчица смотрит на них",
+  },
+  endless: {
+    src: mandarinsEndless,
+    ...landscape,
+    alt: "Кирилл никак не может остановиться и с мольбой смотрит на Александру, пока три мандарина всё ещё в воздухе",
   },
   caught: {
     src: mandarinsCaught,
-    ...square,
+    ...landscape,
     alt: "Кирилл поймал все три мандарина",
   },
 };
@@ -63,7 +71,14 @@ export const plates = {
     src: cosmo,
     ...landscape,
     alt: "Александра читает книгу с золотой козой на обложке. Над страницами парит крошечная планета с кольцами.",
-    states: ["title", "spells"],
+    states: ["title"],
+    points: {},
+  },
+  spells: {
+    src: spells,
+    ...landscape,
+    alt: "Страница книги переворачивается сама. Из неё вылетает золотая пыль и складывается в небе в созвездие скачущей козы. Александра с улыбкой смотрит на него.",
+    states: ["spells"],
     points: {},
   },
   road: {
@@ -80,6 +95,13 @@ export const plates = {
     states: ["program"],
     points: {},
   },
+  sharedMandarin: {
+    src: sharedMandarin,
+    ...landscape,
+    alt: "Кирилл и Саша улыбаются друг другу. У каждого в ладони по половинке мандарина.",
+    states: ["program"],
+    points: {},
+  },
   monastery: {
     src: monastery,
     ...landscape,
@@ -91,6 +113,13 @@ export const plates = {
     src: musicOn,
     ...landscape,
     alt: "Из радио гремит музыка. Водитель сияет, Кирилл и Александра закрывают уши.",
+    states: ["program"],
+    points: {},
+  },
+  driverSinging: {
+    src: driverSinging,
+    ...landscape,
+    alt: "Водитель поёт во весь голос. Кирилл пытается его перекричать.",
     states: ["program"],
     points: {},
   },

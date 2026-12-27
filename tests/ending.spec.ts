@@ -6,7 +6,7 @@ const saved = (page: Page) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
 // Стрелка у главной кнопки входит в её доступное имя.
 const button = (page: Page, name: string) =>
-  page.getByRole("button", { name: new RegExp("^" + name + "( →)?$") });
+  page.getByRole("button", { name: new RegExp("^" + name + "$") });
 const settle = (page: Page) =>
   page.waitForFunction(() => !document.documentElement.dataset.motion);
 async function open(page: Page) {
@@ -38,6 +38,17 @@ test("plan the meeting, close the book, come back later", async ({
   await expect(goat).toHaveCount(0);
   await expect(field).toHaveValue("");
 
+  const plan = page.getByRole("list", { name: "План встречи" });
+  await expect(plan.getByRole("listitem")).toHaveCount(5);
+  await expect(plan.locator("code")).toHaveText([
+    'meeting.city = "Ереван"',
+    "meeting.daysUntil",
+    "meeting.isConfirmed",
+    "kirill.say()",
+    "console.log()",
+  ]);
+  const marks = plan.getByRole("img", { name: "Выполнено" });
+  await expect(marks).toHaveCount(0);
   const memo = page.getByRole("complementary", { name: "Памятка" });
   await expect(memo.getByRole("listitem")).toHaveCount(8);
   await field.pressSequentially("meeting.");
@@ -51,6 +62,7 @@ test("plan the meeting, close the book, come back later", async ({
   await button(page, "Выполнить").click();
   await expect(page.getByText(/через сколько дней/)).toBeVisible();
 
+  await expect(marks).toHaveCount(1);
   // Теория открывается по памятке, а черновик ждёт возвращения.
   await button(page, "Изменить свойство").click();
   await expect(page.locator("h1")).toHaveText("Тише едешь");
@@ -71,6 +83,7 @@ test("plan the meeting, close the book, come back later", async ({
   await run("meeting.daysUntil = 21\nmeeting.isConfirmed = true");
   await expect(page.getByText(/подбирает слова/)).toBeVisible();
 
+  await expect(marks).toHaveCount(3);
   const before = await saved(page);
   await button(page, "Попробовать отдельно").click();
   await field.fill("meeting.isConfirmed = false");
@@ -80,6 +93,7 @@ test("plan the meeting, close the book, come back later", async ({
   expect(await saved(page)).toEqual(before);
 
   await run('let bye = "Береги чемодан, Ес!"\nkirill.say(bye)');
+  await expect(marks).toHaveCount(4);
   await expect(page.getByText(/Осталось убедиться/)).toBeVisible();
   await expect(button(page, "Закрыть книгу")).toHaveCount(0);
   await run("console.log(meeting.isConfirmed)");
@@ -89,6 +103,7 @@ test("plan the meeting, close the book, come back later", async ({
     page.getByText("Береги чемодан, Ес!", { exact: true }),
   ).toBeVisible();
   await expect(memo).toHaveCount(0);
+  await expect(plan).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Вывод программы" })).toHaveText(
     "trueboolean",
   );

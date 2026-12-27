@@ -1,5 +1,6 @@
 import { LessonEditor } from "./LessonEditor";
 import { Sheets } from "./Sheets";
+import { useScoreboard } from "./scoreboard";
 import { useSpreadFit } from "./fit";
 import { smooth } from "./motion";
 import { connect, type Gesture } from "../bridge/console";
@@ -120,17 +121,19 @@ export function Spread({
   const update = book.flightUpdate ?? 0;
   const finalNotice = update === flightStatuses.length - 1;
   const paper = useSpreadFit();
+  const board = useScoreboard(
+    () => dispatch({ type: "refreshBoard" }),
+    page === "airport",
+  );
+  const chapter = chapters.find((c) => (c.pages as Page[]).includes(page));
   const heading = (
     <header>
       <div className={s.flower} />
-      <div
-        className={s.chapter}
-        data-variable={isProgram(page) || page === "V04"}
-      >
-        {chapters
-          .find((c) => (c.pages as Page[]).includes(page))
-          ?.title.replace(" · ", "　•　") ?? "Эпилог"}
-      </div>
+      {!(chapter && "unlabelled" in chapter) && (
+        <div className={s.chapter}>
+          {chapter?.title.replace(" · ", "　•　") ?? "Эпилог"}
+        </div>
+      )}
       <h1 tabIndex={-1} data-long={title.length > 26}>
         {title}
       </h1>
@@ -241,8 +244,14 @@ export function Spread({
                   <Journey
                     stage={page}
                     status={
-                      page === "airport" ? flightStatuses[update] : undefined
+                      page !== "airport"
+                        ? undefined
+                        : board.broken
+                          ? "Нет св▒зи с т▒бл▒"
+                          : flightStatuses[update]
                     }
+                    broken={board.broken}
+                    spells={page === "cosmo" && book.spellsOpen}
                   />
                 </div>
               )}
@@ -278,10 +287,16 @@ export function Spread({
               </div>
               {page === "airport" && (
                 <button
-                  className={s.primary}
-                  onClick={() =>
-                    finalNotice ? advance() : dispatch({ type: "refreshBoard" })
-                  }
+                  className={s.primary + " " + s.refresh}
+                  // Клики по недоступной кнопке нужны пасхалке.
+                  aria-disabled={board.disabled}
+                  onKeyDown={(e) => {
+                    if (e.repeat) e.preventDefault();
+                  }}
+                  onClick={() => {
+                    if (!finalNotice) board.press();
+                    else if (!board.disabled) advance();
+                  }}
                 >
                   <span key={String(finalNotice)} className={s.flightText}>
                     {finalNotice
@@ -289,6 +304,19 @@ export function Spread({
                       : "Обновить табло"}
                   </span>
                 </button>
+              )}
+              {board.broken && (
+                <p className={s.outage} role="alert">
+                  {matchMedia("(pointer: coarse)").matches ? (
+                    "Табло не выдержало. С телефона его чинят просто: обнови страницу."
+                  ) : (
+                    <>
+                      Табло не выдержало. Открой инструменты разработчика (F12
+                      или ⌥⌘I) и введи в консоли{" "}
+                      <code>scoreboard.reload()</code>
+                    </>
+                  )}
+                </p>
               )}
               {page !== "airport" && page !== "letter" && (
                 <div className={s.fruit} />

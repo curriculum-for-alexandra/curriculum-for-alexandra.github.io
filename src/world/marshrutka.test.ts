@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { programTasks } from "../content/chapters/programs";
 import { judge } from "../engine/exercises/programs";
 import { complete, accept } from "./complete";
-import { audible, freshBus, type BusState } from "./marshrutka";
+import { audible, driverSings, freshBus, type BusState } from "./marshrutka";
 import { runProgram, trialFor } from "./program";
 import { scene } from "./scene";
 
@@ -121,6 +121,14 @@ describe("V03 checks meaning", () => {
     const { bus } = run("marshrutka.turnOffTheMusic()");
     expect(verdict("marshrutka.isMusicOn", bus).ok).toBe(true);
   });
+});
+
+it("only sings while the radio is on below full volume, including zero", () => {
+  expect(driverSings(freshBus)).toBe(false);
+  for (const volume of [0, 1, 40, 99]) {
+    expect(driverSings({ ...freshBus, volume })).toBe(true);
+    expect(driverSings({ ...freshBus, volume, isMusicOn: false })).toBe(false);
+  }
 });
 
 describe("V03 editor", () => {

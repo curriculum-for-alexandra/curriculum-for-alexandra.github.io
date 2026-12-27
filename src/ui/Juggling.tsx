@@ -36,7 +36,7 @@ type Props = {
 type View = { phase: Phase; log: Step[]; ok: boolean; nudge?: string };
 const fresh: View = { phase: "gift", log: [], ok: false };
 const solved: View = { phase: "caught", log: [], ok: true };
-const phases: Phase[] = ["gift", "juggling", "caught"];
+const phases = ["gift", "juggling", "caught", "endless"] as const;
 
 export function Juggling({ heading, completed, dispatch, go }: Props) {
   const [code, setCode] = useState(completed ? tasks.P02.example : "");
@@ -114,6 +114,7 @@ export function Juggling({ heading, completed, dispatch, go }: Props) {
   }
 
   const { log, ok, nudge } = view;
+  const frame = view.phase === "juggling" && !playing ? "endless" : view.phase;
   // После удачного трюка сцену договаривают герои, а не описания команд.
   const notes = (ok ? log.filter((step) => step.value) : log).slice(-4);
   return (
@@ -124,8 +125,8 @@ export function Juggling({ heading, completed, dispatch, go }: Props) {
             <img
               key={name}
               {...mandarins[name]}
-              data-shown={name === view.phase}
-              aria-hidden={name !== view.phase}
+              data-shown={name === frame}
+              aria-hidden={name !== frame}
             />
           ))}
         </div>

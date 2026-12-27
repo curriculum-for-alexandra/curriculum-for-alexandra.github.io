@@ -5,13 +5,14 @@ const saved = (page: Page) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
 const button = (page: Page, name: string) =>
   // Стрелка у главной кнопки входит в её доступное имя.
-  page.getByRole("button", { name: new RegExp("^" + name + "( →)?$") });
-const frame = (page: Page, name: "gift" | "juggling" | "caught") =>
+  page.getByRole("button", { name: new RegExp("^" + name + "$") });
+const frame = (page: Page, name: "gift" | "juggling" | "caught" | "endless") =>
   page.getByRole("img", {
     name: {
       gift: /вручает/,
       juggling: /жонглирует тремя/,
       caught: /поймал все/,
+      endless: /никак не может остановиться/,
     }[name],
   });
 const both = "kirill.startJuggle()\nkirill.stopJuggle()";
@@ -89,7 +90,7 @@ test("two commands: the middle frame stays and the line is in step", async ({
   await expect(page.getByText("— Вот и будет о чём поговорить.")).toBeVisible();
   expect(await saved(page)).toMatchObject({ done: ["P02"], glossary: ["P02"] });
   await button(page, "Продолжить").click();
-  await expect(page.locator("h1")).toHaveText("Мандариновая опись");
+  await expect(page.locator("h1")).toHaveText("Мандарин неопределённого типа");
 });
 
 test("single commands are experiments, reset returns the scene", async ({
@@ -106,10 +107,10 @@ test("single commands are experiments, reset returns the scene", async ({
   await run("kirill.stopJuggle()");
   await expect(page.getByText(/Ловить пока нечего/)).toBeVisible();
   await run("kirill.startJuggle()");
-  await expect(frame(page, "juggling")).toBeVisible();
+  await expect(frame(page, "endless")).toBeVisible();
   await page.waitForTimeout(3000);
   await field.fill("");
-  await expect(frame(page, "juggling")).toBeVisible();
+  await expect(frame(page, "endless")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await run("kirill.stopJuggle()");
   await expect(frame(page, "caught")).toBeVisible();
@@ -127,7 +128,7 @@ test("single commands are experiments, reset returns the scene", async ({
   await expect(frame(page, "juggling")).toBeVisible();
   await field.fill("kirill.");
   await page.waitForTimeout(3000);
-  await expect(frame(page, "juggling")).toBeVisible();
+  await expect(frame(page, "endless")).toBeVisible();
   expect((await saved(page)).done).toEqual([]);
 });
 
@@ -169,7 +170,7 @@ test("console, old bookmark and a second visit", async ({ page }) => {
   expect(names).not.toContain("stop");
   expect(await page.evaluate(() => window.kirill!.canJuggle)).toBe(true);
   await page.evaluate(() => window.kirill!.startJuggle());
-  await expect(frame(page, "juggling")).toBeVisible();
+  await expect(frame(page, "endless")).toBeVisible();
   await page.evaluate(() => window.kirill!.stopJuggle());
   await expect(frame(page, "caught")).toBeVisible();
 
@@ -215,6 +216,11 @@ for (const [width, height] of [
       });
     };
     await shot("gift");
+    await field.fill("kirill.startJuggle()");
+    await button(page, "Выполнить").click();
+    await expect(frame(page, "endless")).toBeVisible();
+    await shot("endless");
+    await button(page, "Начать сначала").click();
     for (const name of ["Подсказка", "Ещё подсказка", "Ещё подсказка"])
       await button(page, name).click();
     await shot("hints");

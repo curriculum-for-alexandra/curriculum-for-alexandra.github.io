@@ -90,7 +90,7 @@ test("first reading", async ({ page: original, context }, info) => {
   await expect(page.getByText(/поймал последний мандарин/)).toBeVisible();
   await expect(page.getByText(/Вот и будет о чём поговорить/)).toBeVisible();
   await click("Продолжить");
-  await expect(page.locator("h1")).toHaveText("Мандариновая опись");
+  await expect(page.locator("h1")).toHaveText("Мандарин неопределённого типа");
   const choose = async (value: string) => {
     const input = page.getByRole("textbox");
     if (await page.getByRole("combobox").count())
@@ -114,7 +114,9 @@ test("first reading", async ({ page: original, context }, info) => {
   await page.getByRole("textbox").fill(tasks.V02.starter.replace('"1"', "1"));
   await click("Выполнить");
   await expect(page.getByText(/Удивительная точность/)).toBeVisible();
-  await expect(page.getByRole("img", { name: /половинки/ })).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: /по половинке мандарина/ }),
+  ).toBeVisible();
   await click("Оглавление");
   await snap("contents");
   await click("Обложка");
@@ -140,7 +142,9 @@ test("first reading", async ({ page: original, context }, info) => {
   await click("Перейти к заданию");
   await page.getByRole("textbox").fill(tasks.V03.example);
   await click("Выполнить");
-  await expect(page.getByText("— Молчу.")).toBeVisible();
+  await expect(
+    page.getByText(/— Продолжай, — тихо сказала Саша/),
+  ).toBeVisible();
   await snap("V03-result");
   await click("Продолжить");
   await expect(page.getByText(/вислоухая коза/)).toBeVisible();
@@ -457,7 +461,7 @@ test("console gestures share the scene without completing P02", async ({
   await click("Продолжить");
   await page.evaluate(() => window.kirill!.startJuggle());
   await expect(
-    page.getByRole("img", { name: /жонглирует тремя/ }),
+    page.getByRole("img", { name: /никак не может остановиться/ }),
   ).toBeVisible();
   await page.evaluate(() => window.kirill!.stopJuggle());
   await expect(page.getByRole("img", { name: /поймал все три/ })).toBeVisible();
