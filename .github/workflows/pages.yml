@@ -2,6 +2,11 @@ name: Publish Pages
 
 on:
   workflow_dispatch:
+    inputs:
+      browser_tests:
+        description: Дождаться браузерных тестов перед публикацией
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,8 +21,11 @@ jobs:
     uses: ./.github/workflows/checks.yml
     with:
       package_pages: true
+      browser_tests: ${{ inputs.browser_tests }}
   deploy:
     needs: verify
+    # A skipped browser job must not skip publishing; a failed check must.
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
