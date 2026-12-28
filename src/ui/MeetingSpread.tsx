@@ -26,13 +26,14 @@ import {
 import { runProgram, trialFor, type Outcome } from "../world/program";
 import { scene } from "../world/scene";
 import { Syntax } from "./Editor";
-import { Paragraphs, Rule } from "./Elements";
+import { Paragraphs, Rich, Rule } from "./Elements";
 import { LessonEditor } from "./LessonEditor";
 import { smooth } from "./motion";
 import { Output } from "./Output";
 import { RunControls } from "./RunControls";
 import { Sheets } from "./Sheets";
 import b from "./Book.module.css";
+import l from "./Lesson.module.css";
 import s from "./Meeting.module.css";
 
 type Props = {
@@ -162,43 +163,47 @@ export function MeetingSpread({
   const left = last && !last.error && !p.complete ? whatIsLeft(p.state) : "";
   return (
     <Sheets heading={heading}>
-      <article className={s.page}>
-        <div className={b.plate + " " + s.wide}>
+      <article className={l.left}>
+        <div className={b.plate + " " + l.picture}>
           <img key={src} {...{ src, alt, width, height }} />
         </div>
         {p.open ? (
           <>
-            <div className={s.result} aria-live="polite">
-              {left && <p>{left}</p>}
+            <div className={l.reaction + " " + s.result} aria-live="polite">
+              {left && (
+                <p>
+                  <Rich text={left} />
+                </p>
+              )}
               {p.complete && <Invitation state={p.state} />}
               <Output run={last} lesson={false} />
             </div>
             {!p.complete && <Memo go={go} glossary={glossary} />}
-            <button className={s.back} onClick={() => turn(false)}>
+            <button className={l.back} onClick={() => turn(false)}>
               Перечитать сцену
             </button>
           </>
         ) : (
-          <div className={b.story + " " + s.story}>
+          <div className={b.story + " " + l.story}>
             <Paragraphs lines={goat} />
           </div>
         )}
       </article>
-      <section className={b.right + " " + s.right}>
+      <section className={b.right + " " + l.right + " " + s.right}>
         {p.open ? (
           <>
             {!p.complete && (
-              <div className={b.prompt + " " + s.plan}>
-                {task.prompt}
+              <div className={b.prompt + " " + l.task + " " + s.plan}>
+                <Rich text={task.prompt} />
                 <ol aria-label="План встречи">
                   {meetingSteps.map(([key, name, instruction]) => (
                     <li key={key} data-done={!!p.state[key]}>
                       {name && (
                         <>
-                          <code>{name}</code> —{" "}
+                          <code className={b.term}>{name}</code> —{" "}
                         </>
                       )}
-                      {instruction}
+                      <Rich text={instruction} />
                       {!!p.state[key] && (
                         <span aria-label="Выполнено" role="img">
                           {" "}
@@ -227,7 +232,6 @@ export function MeetingSpread({
             >
               <RunControls
                 id="V04"
-                restart="Начать сначала"
                 result={
                   p.complete || (last && !last.error)
                     ? { ok: p.complete, messages: [] }
@@ -255,9 +259,11 @@ export function MeetingSpread({
             <button className={b.primary} onClick={() => turn(true)}>
               Открыть на закладке
             </button>
-            <button onClick={() => dispatch({ type: "skip", id: "V04" })}>
-              Пропустить
-            </button>
+            <div className={b.secondary}>
+              <button onClick={() => dispatch({ type: "skip", id: "V04" })}>
+                Пропустить
+              </button>
+            </div>
           </div>
         )}
       </section>

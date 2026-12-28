@@ -20,11 +20,13 @@ import {
   type Step,
 } from "../world/juggling";
 import { Syntax } from "./Editor";
-import { Paragraphs, Rule } from "./Elements";
+import { Paragraphs, Rich, Rule } from "./Elements";
 import { LessonEditor } from "./LessonEditor";
+import { smooth } from "./motion";
 import { RunControls } from "./RunControls";
 import { Sheets } from "./Sheets";
 import b from "./Book.module.css";
+import l from "./Lesson.module.css";
 import s from "./Juggling.module.css";
 
 type Props = {
@@ -79,7 +81,11 @@ export function Juggling({ heading, completed, dispatch, go }: Props) {
   }
   function preset(solution: boolean) {
     edit(solution ? tasks.P02.example : "");
-    if (solution) return;
+    if (!solution) reread();
+  }
+  // Сцена возвращается к началу, а набранный код остаётся в редакторе.
+  function reread() {
+    halt();
     phase.current = "gift";
     setView(fresh);
   }
@@ -114,13 +120,14 @@ export function Juggling({ heading, completed, dispatch, go }: Props) {
   }
 
   const { log, ok, nudge } = view;
+  const told = !!log.length || ok;
   const frame = view.phase === "juggling" && !playing ? "endless" : view.phase;
   // После удачного трюка сцену договаривают герои, а не описания команд.
   const notes = (ok ? log.filter((step) => step.value) : log).slice(-4);
   return (
     <Sheets heading={heading}>
-      <article className={s.page}>
-        <div className={s.frames}>
+      <article className={l.left}>
+        <div className={s.frames + " " + l.picture}>
           {phases.map((name) => (
             <img
               key={name}
@@ -130,8 +137,15 @@ export function Juggling({ heading, completed, dispatch, go }: Props) {
             />
           ))}
         </div>
-        <div className={b.story + " " + s.text} aria-live="polite">
-          {!log.length && !ok ? (
+        <div
+          className={
+            told
+              ? s.text + " " + l.reaction
+              : b.story + " " + s.text + " " + l.story
+          }
+          aria-live="polite"
+        >
+          {!told ? (
             story.map((passage, i) =>
               typeof passage === "string" ? (
                 <p key={i}>{passage}</p>
@@ -148,7 +162,7 @@ export function Juggling({ heading, completed, dispatch, go }: Props) {
               ),
             )
           ) : (
-            <div className={s.reaction}>
+            <>
               {notes.map((step, i) =>
                 step.value ? (
                   <pre key={i}>
@@ -170,12 +184,19 @@ export function Juggling({ heading, completed, dispatch, go }: Props) {
                   <Paragraphs lines={farewell} />
                 </>
               )}
-            </div>
+            </>
           )}
         </div>
+        {told && (
+          <button className={l.back} onClick={() => smooth(reread, "backward")}>
+            Перечитать сцену
+          </button>
+        )}
       </article>
-      <section className={b.right + " " + s.controls}>
-        <div className={b.prompt}>{tasks.P02.prompt}</div>
+      <section className={b.right + " " + l.right + " " + s.controls}>
+        <div className={b.prompt + " " + l.task}>
+          <Rich text={tasks.P02.prompt} />
+        </div>
         <Rule />
         <LessonEditor
           page="P02"
@@ -191,10 +212,8 @@ export function Juggling({ heading, completed, dispatch, go }: Props) {
             setActive(active);
           }}
         >
-          <Rule />
           <RunControls
             id="P02"
-            restart="Начать сначала"
             disabled={playing}
             result={result}
             run={run}

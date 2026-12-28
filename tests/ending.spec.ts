@@ -45,6 +45,7 @@ test("plan the meeting, close the book, come back later", async ({
     "meeting.daysUntil",
     "meeting.isConfirmed",
     "console.log()",
+    "true",
   ]);
   const farewell = plan.getByRole("listitem").nth(3);
   await expect(farewell).toHaveText("Пускай Кирилл скажет прощальную фразу.");
@@ -86,7 +87,7 @@ test("plan the meeting, close the book, come back later", async ({
 
   await expect(marks).toHaveCount(3);
   const before = await saved(page);
-  await button(page, "Попробовать отдельно").click();
+  await button(page, "Проверить на черновике").click();
   await field.fill("meeting.isConfirmed = false");
   await field.press("Control+Enter");
   await expect(page.getByText(/встреча не подтверждена/)).toBeVisible();
@@ -152,7 +153,9 @@ test("hints lead to the full example, reset and the browser console", async ({
   await button(page, "Открыть на закладке").click();
   await button(page, "Подсказка").click();
   for (let i = 1; i < tasks.V04.hints.length; i++) {
-    await expect(page.getByText(tasks.V04.hints[i - 1])).toBeVisible();
+    await expect(
+      page.getByText(tasks.V04.hints[i - 1].replaceAll("`", "")),
+    ).toBeVisible();
     await button(page, "Ещё подсказка").click();
   }
   await button(page, "Показать решение").click();

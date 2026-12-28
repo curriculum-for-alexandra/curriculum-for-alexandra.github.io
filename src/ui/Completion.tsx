@@ -70,11 +70,16 @@ export function useCompletion({
   const [open, setOpen] = useState<Completion & { caret: number }>();
   const [index, setIndex] = useState(0);
   const box = useRef<HTMLDivElement>(null);
+  // Список прокручивают клавиши, а под мышью он остаётся на месте.
+  const follow = useRef(true);
+  const pointer = useRef("");
   const id = useId();
   const close = () => setOpen(undefined);
 
   function update(text: string, caret: number, manual = false) {
     const found = page && complete(text, caret, page, env, manual);
+    follow.current = true;
+    if (!open) pointer.current = "";
     setIndex(0);
     setOpen(found ? { ...found, caret } : undefined);
   }
@@ -97,6 +102,7 @@ export function useCompletion({
     }
     if (!open || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
     const count = open.items.length;
+    follow.current = true;
     if (e.key === "ArrowDown") setIndex((index + 1) % count);
     else if (e.key === "ArrowUp") setIndex((index + count - 1) % count);
     else if (e.key === "Enter" || e.key === "Tab") choose(open.items[index]);
@@ -118,7 +124,6 @@ export function useCompletion({
       const under = innerHeight - at.bottom - 12;
       // Под курсором меню не закрывает объяснение: сначала сжимаем список.
       const flip = under < 150 && at.top > under;
-      list.style.maxHeight = "";
       const footer = menu.offsetHeight - list.offsetHeight;
       const room = (flip ? at.top - 12 : under) - footer;
       list.style.maxHeight = Math.max(30, Math.min(232, room)) + "px";
@@ -171,6 +176,7 @@ export function useCompletion({
     };
   }, [open, index, layer, field, value]);
   useLayoutEffect(() => {
+    if (!follow.current) return;
     box.current
       ?.querySelector('[aria-selected="true"]')
       ?.scrollIntoView({ block: "nearest" });
@@ -194,7 +200,16 @@ export function useCompletion({
               aria-selected={i === index}
               data-kind={item.kind}
               title={kinds[item.kind]}
-              onMouseMove={() => setIndex(i)}
+              onMouseMove={(e) => {
+                // Браузер шлёт это событие и тогда, когда список появился или
+                // сдвинулся под неподвижной мышью. Такие случаи не считаются.
+                const at = e.screenX + " " + e.screenY;
+                const before = pointer.current;
+                pointer.current = at;
+                if (!before || at === before) return;
+                follow.current = false;
+                setIndex(i);
+              }}
               onClick={() => choose(item)}
             >
               <i aria-hidden="true">{item.parameters ? "ƒ" : "◆"}</i>

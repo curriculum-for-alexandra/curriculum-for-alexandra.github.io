@@ -1,7 +1,8 @@
 import { smooth } from "./motion";
 import { useState } from "react";
-import { tasks, type Exercise } from "../content/book";
+import { inFirstBook, tasks, type Exercise } from "../content/book";
 import type { Result } from "../engine/exercises";
+import { Rich } from "./Elements";
 import s from "./Book.module.css";
 type Controls = {
   nextStep?: boolean;
@@ -24,12 +25,14 @@ export function RunControls({
   skip,
   advance,
   preset,
-  restart = "Вернуть пример",
+  restart = inFirstBook(id) ? "Начать сначала" : "Вернуть пример",
 }: Controls) {
   const [hint, setHint] = useState(0);
   const { hints } = tasks[id];
   // Длинный ряд подсказок не помещается на странице: оставляем последнюю.
   const first = hints.length > 2 ? Math.max(0, hint - 1) : 0;
+  // В первой книге после решения остаётся только идти дальше.
+  const settled = inFirstBook(id) && !!result?.ok;
   function apply(solved: boolean) {
     setHint(0);
     preset(solved);
@@ -61,34 +64,40 @@ export function RunControls({
             ? "Попробовать ещё раз"
             : "Выполнить"}
       </button>
-      <div className={s.secondary}>
-        <button
-          onClick={() =>
-            smooth(() =>
-              hint === hints.length
-                ? apply(true)
-                : setHint((shown) => Math.min(shown + 1, hints.length)),
-            )
-          }
-        >
-          {hint === 0
-            ? "Подсказка"
-            : hint < hints.length
-              ? "Ещё подсказка"
-              : "Показать решение"}
-        </button>
-        <span>·</span>
-        <button onClick={skip}>Пропустить</button>
-      </div>
-      <div aria-live="polite">
-        {hint > 0 && (
-          <aside>
-            {hints.slice(first, hint).map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </aside>
-        )}
-      </div>
+      {!settled && (
+        <>
+          <div className={s.secondary}>
+            <button
+              onClick={() =>
+                smooth(() =>
+                  hint === hints.length
+                    ? apply(true)
+                    : setHint((shown) => Math.min(shown + 1, hints.length)),
+                )
+              }
+            >
+              {hint === 0
+                ? "Подсказка"
+                : hint < hints.length
+                  ? "Ещё подсказка"
+                  : "Показать решение"}
+            </button>
+            <span>·</span>
+            <button onClick={skip}>Пропустить</button>
+          </div>
+          <div aria-live="polite">
+            {hint > 0 && (
+              <aside>
+                {hints.slice(first, hint).map((line) => (
+                  <p key={line}>
+                    <Rich text={line} />
+                  </p>
+                ))}
+              </aside>
+            )}
+          </div>
+        </>
+      )}
     </>
   );
 }

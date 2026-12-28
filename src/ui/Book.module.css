@@ -287,6 +287,12 @@ header,
   background-image: url(../art/fruit.webp);
   margin-top: 0;
 }
+.term {
+  font:
+    0.86em Menlo,
+    monospace;
+  color: #12536b;
+}
 .prompt {
   margin: 0 -5% 5%;
   text-wrap: balance;

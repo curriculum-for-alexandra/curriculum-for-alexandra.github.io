@@ -62,7 +62,7 @@ test("V02: lessons, own experiments and sharing the mandarin", async ({
   expect((await saved(page)).done).toEqual([]);
 
   const before = await saved(page);
-  await button(page, "Попробовать отдельно").click();
+  await button(page, "Проверить на черновике").click();
   await field.fill("typeof mandarins");
   await field.press("Control+Enter");
   await expect(
@@ -188,7 +188,7 @@ test("V03: the music has a real state", async ({ page }) => {
   await expect(page.getByLabel("Громкость 40")).toBeVisible();
 
   const before = await saved(page);
-  await button(page, "Попробовать отдельно").click();
+  await button(page, "Проверить на черновике").click();
   await field.fill("marshrutka.turnOffTheMusic()");
   await field.press("Control+Enter");
   await expect(page.getByText("Музыка выключена, громкость 40.")).toBeVisible();

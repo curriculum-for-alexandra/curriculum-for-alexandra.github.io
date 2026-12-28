@@ -142,7 +142,7 @@ test("an isolated experiment pauses and restores the real table", async ({
   await press("Следующий шаг");
   await press("Следующий шаг");
   const before = await read(page);
-  await press("Попробовать отдельно");
+  await press("Проверить на черновике");
   await press("Саша входит");
   await field.fill("tonic.fly()");
   await press("Выполнить");
@@ -189,7 +189,7 @@ test("previous bookmark survives a damaged chapter and a paused automatic run", 
   await click(page, "Выполнить");
   await click(page, "Пауза");
   const paused = await read(page);
-  await click(page, "Попробовать отдельно");
+  await click(page, "Проверить на черновике");
   await field.fill("tonic.pushSlowly(items[3])");
   await click(page, "Выполнить");
   await click(page, "К заданию");

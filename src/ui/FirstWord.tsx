@@ -10,6 +10,7 @@ import { Journey } from "../art/Journey";
 import { KirillFigure } from "../art/KirillFigure";
 import {
   ending,
+  firstStep,
   hints,
   lessons,
   scene,
@@ -24,10 +25,11 @@ import { readCommand } from "../world/command";
 import { freshKirill, type KirillState } from "../world/kirill";
 import { perform, type Command } from "../world/perform";
 import { Editor } from "./Editor";
-import { Paragraphs, Rule } from "./Elements";
+import { Paragraphs, Rich, Rule } from "./Elements";
 import { smooth } from "./motion";
 import { Sheets } from "./Sheets";
 import b from "./Book.module.css";
+import l from "./Lesson.module.css";
 import s from "./FirstWord.module.css";
 
 type Props = {
@@ -133,8 +135,13 @@ export function FirstWord({ heading, book, dispatch, go }: Props) {
   );
 
   // Прогресс остаётся в закладке, а сам разворот начинается заново.
-  function restart() {
-    commit({ ...freshKirill, draft: start, replay: passed || undefined });
+  function restart(opened: boolean) {
+    commit({
+      ...freshKirill,
+      opened,
+      draft: start,
+      replay: passed || undefined,
+    });
     setError("");
     setHint(0);
   }
@@ -147,11 +154,11 @@ export function FirstWord({ heading, book, dispatch, go }: Props) {
   if (!state.opened)
     return (
       <Sheets heading={heading}>
-        <article>
-          <div className={b.scene + " " + s.opening}>
+        <article className={l.left}>
+          <div className={b.scene + " " + l.picture}>
             <Journey stage="P01" />
           </div>
-          <div className={b.story + " " + s.intro}>
+          <div className={b.story + " " + l.story}>
             <Paragraphs lines={scene.left} />
           </div>
         </article>
@@ -178,9 +185,9 @@ export function FirstWord({ heading, book, dispatch, go }: Props) {
 
   return (
     <Sheets heading={heading}>
-      <article className={s.left}>
+      <article className={l.left}>
         <KirillFigure state={state} />
-        <div className={s.stage} aria-live="polite">
+        <div className={s.stage + " " + l.reaction} aria-live="polite">
           {reaction && (
             <>
               <code>{reaction.code}</code>
@@ -202,19 +209,14 @@ export function FirstWord({ heading, book, dispatch, go }: Props) {
             </div>
           )}
         </div>
-        {!done && hint > 0 && (
-          <aside className={s.hints}>
-            <Paragraphs lines={hints.slice(0, hint)} />
-          </aside>
-        )}
         <button
-          className={s.reread}
-          onClick={() => smooth(restart, "backward")}
+          className={l.back}
+          onClick={() => smooth(() => restart(false), "backward")}
         >
           Перечитать сцену
         </button>
       </article>
-      <section className={b.right + " " + s.right}>
+      <section className={b.right + " " + l.right}>
         <div className={s.lesson} aria-live="polite">
           <Paragraphs
             lines={
@@ -227,15 +229,15 @@ export function FirstWord({ heading, book, dispatch, go }: Props) {
           />
           {state.dot && !done && (
             <p>
-              <code>kirill.name</code> · <code>kirill.standUp()</code>
+              <Rich text="`kirill.name` · `kirill.standUp()`" />
             </p>
           )}
         </div>
         <Rule />
-        {!state.dot && (
-          <p>
-            Поставь точку после kirill, чтобы узнать, что с ним можно делать.
-          </p>
+        {!done && (
+          <div className={b.prompt + " " + l.task}>
+            <Rich text={state.dot ? task : task + " " + firstStep} />
+          </div>
         )}
         <Editor
           page="P01"
@@ -244,17 +246,21 @@ export function FirstWord({ heading, book, dispatch, go }: Props) {
           run={run}
           error={error}
         />
-        <button className={done ? "" : b.primary} onClick={() => smooth(run)}>
-          Выполнить
-        </button>
-        <Rule />
-        {!done && <p className={s.task}>{task}</p>}
-        <div className={b.secondary}>
-          <button onClick={() => smooth(() => edit(start))}>
-            Вернуть пример
+        <div>
+          <button onClick={() => smooth(() => restart(true))}>
+            Начать сначала
           </button>
-          {!done && (
-            <>
+          {done && <button onClick={() => smooth(run)}>Ещё раз</button>}
+        </div>
+        <button
+          className={b.primary}
+          onClick={() => (done ? go(pages.P01.next) : smooth(run))}
+        >
+          {done ? "Продолжить" : "Выполнить"}
+        </button>
+        {!done && (
+          <>
+            <div className={b.secondary}>
               <button disabled={hint === 3} onClick={() => smooth(nextHint)}>
                 {
                   [
@@ -265,16 +271,19 @@ export function FirstWord({ heading, book, dispatch, go }: Props) {
                   ][hint]
                 }
               </button>
+              <span>·</span>
               <button onClick={() => dispatch({ type: "skip", id: "P01" })}>
                 Пропустить
               </button>
-            </>
-          )}
-        </div>
-        {done && (
-          <button className={b.primary} onClick={() => go(pages.P01.next)}>
-            Продолжить
-          </button>
+            </div>
+            <div aria-live="polite">
+              {hint > 0 && (
+                <aside>
+                  <Paragraphs lines={hints.slice(hint - 1, hint)} />
+                </aside>
+              )}
+            </div>
+          </>
         )}
       </section>
     </Sheets>

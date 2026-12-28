@@ -44,7 +44,7 @@ test("transitions finish, can be interrupted and respect keyboard input", async 
   await button("Заглянуть в книгу").press("Enter");
   await button("Подсказка").press("Enter");
   await button("Ещё подсказка").press("Enter");
-  await expect(page.locator("aside p")).toHaveCount(2);
+  await expect(page.locator("aside p")).toHaveCount(1);
   await idle();
   const field = page.getByRole("textbox");
   await field.fill('kirill.say("Тест")');

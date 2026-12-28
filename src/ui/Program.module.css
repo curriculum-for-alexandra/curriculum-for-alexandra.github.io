@@ -1,27 +1,8 @@
-.page {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-bottom: 34px;
-}
-.story {
-  width: 74%;
-  font-size: clamp(17px, 1.42vw, 20px);
-  line-height: 1.4;
-}
-.reaction {
-  text-align: center;
-}
 .reaction small {
   display: block;
   font-size: 0.84em;
   line-height: 1.35;
   color: #6b4d35;
-}
-.right {
-  padding-bottom: 26px;
-  font-size: 17px;
-  line-height: 1.38;
 }
 .card h2 {
   margin: 0 0 0.25em;
@@ -33,12 +14,6 @@
 .card p {
   text-wrap: pretty;
   white-space: pre-line;
-}
-.card code {
-  font:
-    0.86em Menlo,
-    monospace;
-  color: #12536b;
 }
 .output ol {
   margin: 4px 0 6px;
@@ -82,13 +57,6 @@
 .turn button[class] {
   padding-inline: 22px;
 }
-.page > .back {
-  margin-top: auto;
-}
-.right aside {
-  font-size: 16px;
-  margin: 4px auto;
-}
 .right .ready {
   font-weight: 700;
   color: #8d342c;
@@ -96,9 +64,4 @@
 .back {
   min-height: 30px;
   font-size: 16px;
-}
-.story[data-radio-story="true"] {
-  width: 86%;
-  font-size: clamp(16px, 1.3vw, 19px);
-  line-height: 1.3;
 }

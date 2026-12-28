@@ -5,6 +5,7 @@ import {
   pages,
   tasks,
   type Page as Scene,
+  inFirstBook,
 } from "../src/content/book";
 
 async function open(page: Page, id: Scene) {
@@ -50,9 +51,9 @@ test("solutions never run without a reader action", async ({ page }) => {
     }
     if (id === "I03") await btn("По воздуху").press("Enter");
     await expect(btn("Пропустить")).toBeVisible();
-    await btn(
-      id === "P02" || id === "V04" ? "Начать сначала" : "Вернуть пример",
-    ).press("Enter");
+    await btn(inFirstBook(id) ? "Начать сначала" : "Вернуть пример").press(
+      "Enter",
+    );
     const state = await page.evaluate(() =>
       JSON.parse(localStorage.getItem("yes-book:book1:v1")!),
     );
@@ -211,8 +212,7 @@ test("all exercises accept complete edits, reject unrelated code and restore the
     expect(await page.evaluate(() => "bad" in window)).toBe(false);
     await page
       .getByRole("button", {
-        name:
-          id === "P02" || id === "V04" ? "Начать сначала" : "Вернуть пример",
+        name: inFirstBook(id) ? "Начать сначала" : "Вернуть пример",
       })
       .click();
     await expect(editor).toHaveValue(original);

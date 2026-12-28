@@ -19,8 +19,24 @@ export function Halves({ label }: { label: string }) {
     </div>
   );
 }
+/** Код внутри текста отмечен обратными кавычками. */
+export function Rich({ text }: { text: string }) {
+  return text.split("`").map((part, i) =>
+    i % 2 ? (
+      <code key={i} className={s.term}>
+        {part}
+      </code>
+    ) : (
+      part
+    ),
+  );
+}
 export function Paragraphs({ lines }: { lines: string[] }) {
-  return lines.map((line) => <p key={line}>{line}</p>);
+  return lines.map((line) => (
+    <p key={line}>
+      <Rich text={line} />
+    </p>
+  ));
 }
 export function Room({
   labels,

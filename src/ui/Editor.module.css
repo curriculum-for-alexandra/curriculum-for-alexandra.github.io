@@ -130,6 +130,8 @@
 }
 .menu p {
   margin: 0;
+  /* Место на две строки: иначе список прыгает при смене объяснения. */
+  min-height: calc(2.7em + 11px);
   padding: 4px 10px 6px;
   border-top: 1px solid #b98a49;
   font:

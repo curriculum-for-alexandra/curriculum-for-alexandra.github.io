@@ -95,3 +95,5 @@ export const chapters = [
   { title: "Развилка", pages: ["I03"] },
   { title: "Эпилог", pages: ["letter"] },
 ] satisfies { title: string; unlabelled?: true; pages: Page[] }[];
+export const inFirstBook = (page: Page) =>
+  (chapters[1].pages as Page[]).includes(page);

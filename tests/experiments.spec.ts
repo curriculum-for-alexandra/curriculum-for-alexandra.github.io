@@ -72,7 +72,7 @@ test("all editors and isolated runs", async ({ page }) => {
     await field.press("Escape");
     if (id === "P01") continue;
     const before = await saved(page);
-    await button(page, "Попробовать отдельно").click();
+    await button(page, "Проверить на черновике").click();
     const [cmd, answer] = commands[id];
     await field.fill(cmd);
     await field.press("Control+Enter");
@@ -101,20 +101,20 @@ test("transfer and restore", async ({ page }) => {
   await expect(field).toHaveValue("kirill.startJuggle()");
   await field.fill("kirill.think()");
   await field.press("Control+Enter");
-  await expect(page.getByRole("alert")).toContainText("отдельно");
-  await button(page, "Попробовать отдельно").click();
+  await expect(page.getByRole("alert")).toContainText("на черновике");
+  await button(page, "Проверить на черновике").click();
   await expect(field).toHaveValue("kirill.think()");
   await field.fill("kirill.stopJuggle()");
   await field.press("Meta+Enter");
   await expect(page.getByText(/Кирилл поймал/)).toBeVisible();
   await button(page, "К заданию").click();
   await expect(field).toHaveValue("kirill.startJuggle()");
-  await button(page, "Попробовать отдельно").click();
+  await button(page, "Проверить на черновике").click();
   await field.fill("window.alert(1)");
   await field.press("Control+Enter");
   await expect(page.getByRole("alert")).toBeVisible();
   await page.reload();
-  await expect(button(page, "Попробовать отдельно")).toBeVisible();
+  await expect(button(page, "Проверить на черновике")).toBeVisible();
 });
 for (const [width, height] of [
   [1280, 800],
@@ -181,12 +181,15 @@ test("caret, hint, type, flag and mass are local to the active step", async ({
   const click = (name: string) => page.getByRole("button", { name }).click();
   async function probe(source: string, answer: string) {
     const previous = await saved(page);
-    await click("Попробовать отдельно");
+    await click("Проверить на черновике");
     await field.fill(source);
     await field.press("Control+Enter");
-    await expect(page.locator('section [aria-live="polite"] code')).toHaveText(
-      answer,
-    );
+    // Код бывает и в подсказке, но в пробном режиме она скрыта.
+    await expect(
+      page
+        .locator('section [aria-live="polite"] code')
+        .filter({ visible: true }),
+    ).toHaveText(answer);
     await click("К заданию");
     expect(await saved(page)).toBe(previous);
   }
@@ -224,7 +227,7 @@ test("long lines, keyboard acceptance and navigation", async ({ page }) => {
   await open(page, "I02");
   const field = page.getByRole("textbox");
   const menu = page.getByRole("listbox");
-  await button(page, "Попробовать отдельно").click();
+  await button(page, "Проверить на черновике").click();
   await field.fill("/*" + "x".repeat(840) + "*/ kirill.");
   await field.press("Control+Space");
   await expect(menu).toBeVisible();
@@ -245,6 +248,6 @@ test("long lines, keyboard acceptance and navigation", async ({ page }) => {
   await expect(menu).toBeVisible();
   await open(page, "I03");
   await expect(menu).toHaveCount(0);
-  await expect(button(page, "Попробовать отдельно")).toBeVisible();
+  await expect(button(page, "Проверить на черновике")).toBeVisible();
   await expect(field).toHaveValue(/flightCancelled/);
 });

@@ -544,7 +544,7 @@ test("saved demonstration and glossary return", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Право первого слова" }),
   ).toBeFocused();
-  await click("Выполнить");
+  await click("Ещё раз");
   expect(
     await page.evaluate(
       () => JSON.parse(localStorage.getItem("yes-book:book1:v1")!).ticketLine,

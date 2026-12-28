@@ -149,7 +149,7 @@ export function LessonEditor({
               ? output.error
               : undefined
             : transfer
-              ? "Эту команду можно проверить отдельно."
+              ? "Эту команду можно проверить на черновике."
               : error
         }
       />
@@ -195,7 +195,7 @@ export function LessonEditor({
         </div>
       ) : (
         <div className={s.try}>
-          <button onClick={enter}>Попробовать отдельно</button>
+          <button onClick={enter}>Проверить на черновике</button>
         </div>
       )}
       <div hidden={trying} className={s.controls}>

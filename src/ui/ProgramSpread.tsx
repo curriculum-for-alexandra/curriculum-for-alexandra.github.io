@@ -30,13 +30,14 @@ import {
 } from "../world/marshrutka";
 import { scene } from "../world/scene";
 import { Editor } from "./Editor";
-import { Paragraphs, Rule } from "./Elements";
+import { Paragraphs, Rich, Rule } from "./Elements";
 import { LessonEditor } from "./LessonEditor";
 import { smooth } from "./motion";
 import { Output } from "./Output";
 import { RunControls } from "./RunControls";
 import { Sheets } from "./Sheets";
 import b from "./Book.module.css";
+import l from "./Lesson.module.css";
 import s from "./Program.module.css";
 
 type Props = {
@@ -48,11 +49,6 @@ type Props = {
 };
 type Run = Outcome & { verdict?: Verdict };
 
-function Rich({ text }: { text: string }) {
-  return text
-    .split("`")
-    .map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
-}
 export function ProgramSpread({ id, heading, book, dispatch, go }: Props) {
   const task = tasks[id];
   const p: ProgramProgress = book.programs?.[id] ?? {
@@ -188,20 +184,17 @@ export function ProgramSpread({ id, heading, book, dispatch, go }: Props) {
   const final = p.card === lessons.length - 1;
   return (
     <Sheets heading={heading}>
-      <article className={s.page}>
-        <div className={b.scene}>
+      <article className={l.left}>
+        <div className={b.scene + " " + l.picture}>
           {bus ? (
             <Radio state={bus} />
           ) : (
             <Journey stage={id} shared={id === "V02" && solved} />
           )}
         </div>
-        <div
-          className={b.story + " " + s.story}
-          data-radio-story={!!radioLines}
-        >
+        <div className={l.reaction + " " + s.reaction}>
           {p.task && <Output run={last} lesson={false} />}
-          <div aria-live="polite" className={s.reaction}>
+          <div aria-live="polite">
             {speech?.slice(-3).map(({ text }, i) => (
               <div key={i} className={b.speech}>
                 {text}
@@ -209,29 +202,39 @@ export function ProgramSpread({ id, heading, book, dispatch, go }: Props) {
             ))}
             {radioLines && <Paragraphs lines={radioLines} />}
             {messages.map((line) => (
-              <p key={line}>{line}</p>
+              <p key={line}>
+                <Rich text={line} />
+              </p>
             ))}
             {solved && !radioLines && (
               <>
                 <Paragraphs lines={programEndings[id]} />
-                {id === "V02" && <small>{conversion}</small>}
+                {id === "V02" && (
+                  <small>
+                    <Rich text={conversion} />
+                  </small>
+                )}
               </>
             )}
           </div>
-          {!radioLines && !speech?.length && !messages.length && !solved && (
-            <Paragraphs lines={stories[id]} />
-          )}
         </div>
+        {!radioLines && !speech?.length && !messages.length && !solved && (
+          <div className={b.story + " " + l.story}>
+            <Paragraphs lines={stories[id]} />
+          </div>
+        )}
         {p.task && (
-          <button className={s.back} onClick={() => open({ task: false })}>
-            ‹ Вернуться к пособию
+          <button className={l.back} onClick={() => open({ task: false })}>
+            Вернуться к пособию
           </button>
         )}
       </article>
-      <section className={b.right + " " + s.right}>
+      <section className={b.right + " " + l.right + " " + s.right}>
         {p.task ? (
           <>
-            <div className={b.prompt}>{task.prompt}</div>
+            <div className={b.prompt + " " + l.task}>
+              <Rich text={task.prompt} />
+            </div>
             <Rule />
             <LessonEditor
               page={id}
